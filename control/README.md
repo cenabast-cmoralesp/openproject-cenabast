@@ -1,47 +1,28 @@
-# Control your OpenProject installation
+# Plano de Control Offline (Respaldo Físico y Migración Mayor PostgreSQL) — CENABAST
 
-## Backup
+Este directorio provee las utilidades de mantenimiento en frío (`docker-compose.control.yml`) heredadas del ecosistema oficial de OpenProject y corregidas para compatibilidad con Docker Compose v2 y PostgreSQL 17.
 
-Switch off your current installation:
-```shell
-    docker-compose down
-````
-Build the control scripts:
-```shell
-    docker-compose -f docker-compose.yml -f docker-compose.control.yml build
-```
-Take a backup of your existing PostgreSQL data and OpenProject assets:
-```shell
-    docker-compose -f docker-compose.yml -f docker-compose.control.yml run backup
-```
-Restart your OpenProject installation
-```shell
-    docker-compose up -d
-````
-## Upgrade
+> **Nota Operativa**: Para respaldos diarios en caliente sin detener el servicio, prefiera utilizar `.\respaldar_datos.ps1` (Windows) o `bash respaldar_datos.sh` (Linux), los cuales ejecutan `pg_dump` transaccional sin ventana de indisponibilidad.
 
-Switch off your current installation (using the outdated postgres engine):
-```shell
-    docker-compose down
+## Respaldo Físico Completo en Frío (Base de Datos + Adjuntos)
+
+```bash
+docker compose down
+docker compose -f docker-compose.yml -f docker-compose.control.yml build
+docker compose -f docker-compose.yml -f docker-compose.control.yml run --rm backup
+docker compose up -d
 ```
-Fetch the latest changes from this repository:
-```shell
-    git pull origin stable/17 # adjust if needed
+
+Los archivos comprimidos `.tar.gz` quedarán disponibles en el directorio `./backups/`.
+
+## Actualización Mayor de Motor PostgreSQL (`pg_upgrade`)
+
+En caso de migrar un volumen heredado desde PostgreSQL 13 hacia PostgreSQL 17:
+
+```bash
+docker compose down
+docker compose -f docker-compose.yml -f docker-compose.control.yml build
+docker compose -f docker-compose.yml -f docker-compose.control.yml run --rm backup
+docker compose -f docker-compose.yml -f docker-compose.control.yml run --rm upgrade
+docker compose up -d --build
 ```
-Build the control plane:
-```shell
-    docker-compose -f docker-compose.yml -f docker-compose.control.yml build
-```
-Take a backup of your existing postgresql data and openproject assets:
-```shell
-    docker-compose -f docker-compose.yml -f docker-compose.control.yml run backup
-```
-Run the upgrade:
-```shell
-    docker-compose -f docker-compose.yml -f docker-compose.control.yml run upgrade
-```
-Relaunch your OpenProject installation, using the normal Compose command:
-```shell
-    docker-compose up -d
-```
-Test that everything works again, the database container should now be running postgres 17.

@@ -1,0 +1,34 @@
+# ==============================================================================
+# CENABAST - Reglas de Normalización de Archivos Git (Multiplataforma Win/Linux)
+# Garantiza saltos de línea LF en scripts, configuraciones y código fuente para
+# evitar errores de ejecución dentro de contenedores Linux desde hosts Windows.
+# ==============================================================================
+
+* text=auto eol=lf
+
+# Scripts Linux, Docker y configuraciones de servidor (estrictamente LF)
+*.sh text eol=lf
+*.conf text eol=lf
+*.template text eol=lf
+Dockerfile text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+.env.example text eol=lf
+
+# Código fuente, estilos, pruebas y documentación (LF)
+*.py text eol=lf
+*.css text eol=lf
+*.js text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.html text eol=lf
+*.ps1 text eol=lf
+
+# Activos gráficos binarios (sin conversión de bytes)
+*.png binary
+*.ico binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.woff binary
+*.woff2 binary

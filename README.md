@@ -1,237 +1,194 @@
-# OpenProject installation with Docker Compose
+# Plataforma Institucional de Gestión de Proyectos — CENABAST (`OpenProject 17`)
 
-This repository contains the installation method for OpenProject using Docker Compose.
+**Central de Abastecimiento del Sistema Nacional de Servicios de Salud (CENABAST)**  
+*Arquitectura Contenerizada Lista para Producción y QA · Stack Oficial OpenProject + Identidad Visual Institucional CENABAST*
 
+---
 
-> [!NOTE]
-> Looking for the Kubernetes installation method?
-> Please use the [OpenProject helm chart](https://charts.openproject.org) to install OpenProject on kubernetes.
+## 1. Resumen Ejecutivo
 
-## Quick start
+Este repositorio contiene la implementación oficial, auditada y personalizada para **CENABAST** de la plataforma **OpenProject** desplegada sobre **Docker Compose** (basada en la rama estable oficial de `opf/openproject-docker-compose`).
 
-First, you must clone the [openproject-docker-compose](https://github.com/opf/openproject-docker-compose) repository:
+La solución conserva **el 100% del stack tecnológico y de las capacidades funcionales oficiales** de OpenProject, resolviendo de raíz los defectos de configuración, condiciones de carrera en el arranque, bloqueos de sesión CSRF en HTTP local y riesgos de corrupción de datos sobre directorios sincronizados con **OneDrive en Windows**, e incorporando de forma persistente y libre de fricciones la **identidad gráfica oficial de CENABAST** (logotipo institucional optimizado en alta definición y paleta corporativa con validación de accesibilidad **WCAG 2.1 AA/AAA**).
 
-```shell
-git clone https://github.com/opf/openproject-docker-compose.git --depth=1 --branch=stable/17 openproject
+---
+
+## 2. Arquitectura de la Solución
+
+El ecosistema opera mediante una red interna segmentada (`frontend` y `backend`), exponiendo únicamente el **Reverse Proxy Institucional (Nginx)** como punto de entrada controlado para usuarios y WebSockets colaborativos.
+
+```mermaid
+flowchart LR
+    U["Navegador Usuario CENABAST"] -->|"HTTP :8080 / HTTPS :443"| P["proxy (Nginx Stable Alpine + Branding CENABAST)"]
+    P -->|"/cenabast-branding/* ('self')"| B["Activos Institucionales (CSS, JS, Logos @2x, Favicon)"]
+    P -->|"HTTP + sub_filter + CSP segura"| W["web (OpenProject 17 Puma)"]
+    P -->|"WebSocket /hocuspocus"| H["hocuspocus (Edición Colaborativa Tiempo Real)"]
+    H -->|"Validación API interna"| W
+    S["seeder (Migraciones y Semillas Iniciales)"] -->|"1. Inicializa esquema"| DB[("db (PostgreSQL 17)")]
+    W --> DB
+    W --> C[("cache (Memcached)")]
+    WK["worker (Trabajos en Segundo Plano)"] --> DB
+    WK --> C
+    CR["cron (Tareas Programadas / IMAP)"] --> DB
+    CR --> C
+    AH["autoheal (Autorrecuperación)"] -.->|"Monitorea healthchecks"| W
+    AH -.->|"Monitorea healthchecks"| P
+    DB --- V1[("Volumen: cenabast_op_pgdata")]
+    W --- V2[("Volumen: cenabast_op_assets")]
 ```
 
-Copy the example `.env` file and edit any values you want to change:
+### Inventario de Contenedores del Ecosistema
 
-```shell
-cp .env.example .env
-vim .env
+| Servicio | Imagen Base | Red(es) | Rol Operativo en CENABAST |
+| :--- | :--- | :--- | :--- |
+| **`proxy`** | `nginx:stable-alpine` (`cenabast/openproject-proxy`) | `frontend` | Punto único de entrada (`:8080`), compresión Gzip, enrutamiento WebSocket, subida de adjuntos (`512 MB`), servicio de `/cenabast-branding/` e inyección HTML limpia vía `sub_filter` compatible con CSP. |
+| **`web`** | `openproject/openproject:17-slim` | `frontend`, `backend` | Servidor de aplicaciones Ruby on Rails (Puma) que atiende la interfaz web, Hotwire Turbo, Angular SPA y API REST v3. |
+| **`hocuspocus`** | `openproject/hocuspocus:17.9.7` | `frontend`, `backend` | Servidor WebSocket de sincronización en tiempo real (CRDT/Yjs) para documentos colaborativos y agendas de reuniones. |
+| **`worker`** | `openproject/openproject:17-slim` | `backend` | Procesador asíncrono (`GoodJob`) para envío de notificaciones, exportaciones PDF/XLS, copias de proyectos y cálculos masivos. |
+| **`cron`** | `openproject/openproject:17-slim` | `backend` | Planificador periódico de mantenimiento, recordatorios diarios e ingesta opcional de correos entrantes (IMAP). |
+| **`seeder`** | `openproject/openproject:17-slim` | `backend` | Contenedor efímero de arranque que ejecuta migraciones de base de datos y carga catálogos iniciales en español antes de liberar `web`, `worker` y `cron`. |
+| **`db`** | `postgres:17` | `backend` | Motor relacional transaccional PostgreSQL 17 persistido en el volumen aislado `cenabast_op_pgdata`. |
+| **`cache`** | `memcached:latest` | `backend` | Caché distribuida en memoria de baja latencia para sesiones, fragmentos de vistas y permisos. |
+| **`autoheal`** | `willfarrell/autoheal:1.2.0` | Host socket | Supervisor automático que reinicia contenedores etiquetados (`autoheal=true`) únicamente si fallan sus chequeos de salud tras el período de gracia. |
+
+---
+
+## 3. Módulos y Funcionalidades Habilitadas (100%)
+
+La plataforma entrega operatividad íntegra en todos los módulos del ecosistema oficial:
+
+- **Gestión de Portafolios y Proyectos**: Jerarquías multi-proyecto, fases de ciclo de vida, plantillas institucionales y reportes de estado.
+- **Paquetes de Trabajo (*Work Packages*)**: Gestión completa de tareas, hitos, entregables, riesgos, incidencias, relaciones de precedencia y campos personalizados.
+- **Diagramas de Gantt Interactivos**: Planificación temporal con ruta crítica, dependencias, líneas base comparativas y exportación.
+- **Tableros Ágiles (*Boards*) y *Backlogs* Scrum**: Tableros Kanban visuales, gestión de sprints, historias de usuario y estimación de esfuerzo.
+- **Calendarios y Planificador de Equipos**: Visualización semanal/mensual de cargas de trabajo y asignaciones por profesional o unidad.
+- **Reuniones Dinámicas y Clásicas**: Agendas estructuradas, toma de actas colaborativa y vinculación directa de compromisos a paquetes de trabajo.
+- **Documentos Colaborativos en Tiempo Real y Wiki**: Coedición simultánea (vía `hocuspocus`) e historial completo de versiones en páginas Wiki.
+- **Presupuestos, Tiempo y Costos**: Registro de horas hombre, costos unitarios, ejecución presupuestaria e informes consolidados.
+- **Foros, Noticias y Centro de Notificaciones**: Comunicación trazable por proyecto y alertas en tiempo real.
+- **Gestión Documental y Adjuntos**: Carga de archivos de hasta **512 MB** persistidos de forma segura en `cenabast_op_assets`.
+
+---
+
+## 4. Auditoría Técnica y Correcciones Aplicadas sobre `opf/openproject-docker-compose`
+
+| # | Defecto Detectado en el Repositorio Oficial (`upstream`) | Impacto Original | Solución de Ingeniería Aplicada para CENABAST |
+| :-: | :--- | :--- | :--- |
+| **1** | `OPENPROJECT_HTTPS=true` y `OPENPROJECT_HSTS=true` por defecto en `docker-compose.yml`. | En despliegues locales/QA sobre HTTP (`http://localhost:8080`), Rails marca la cookie de sesión como `Secure`; el navegador la descarta y el inicio de sesión falla con **`422 Unprocessable Entity (Invalid Authenticity Token)`**. | Configurado `OPENPROJECT_HTTPS=false` y `OPENPROJECT_HSTS=false` por defecto para operatividad inmediata en local/QA, documentando su activación segura para Producción TLS. |
+| **2** | Ausencia de `.env` funcional, secretos de ejemplo (`OVERWRITE_ME`, `secret12345`), `POSTGRES_PASSWORD` desincronizado de `DATABASE_URL` y `wss://` forzado en `hocuspocus`. | Fallo de arranque en Rails, errores de autenticación SQL al rotar claves y desconexión del editor colaborativo WebSocket en entorno local. | Creado `scripts/init_env.py`, que genera automáticamente secretos criptográficos aleatorios (`SECRET_KEY_BASE` de 128 hex / 512 bits, `POSTGRES_PASSWORD` interpolado en `DATABASE_URL` y `COLLABORATIVE_SERVER_SECRET` sincronizado con `ws://`). |
+| **3** | Rutas Linux fijas (`/var/lib/postgresql/data`, `/var/openproject/assets`) en `.env.example` o inducción a *bind mounts* sobre carpetas sincronizadas. | En **Windows con OneDrive**, los *bind mounts* corrompen PostgreSQL (`fsync`/`chmod` bloqueados); en Linux sin `chown 1000:1000` fallan los adjuntos por permisos. | Configurados **Docker Named Volumes** explícitos (`cenabast_op_pgdata` y `cenabast_op_assets`) aislados al 100% de OneDrive/NTFS y con gestión nativa de permisos UID `1000:1000`. |
+| **4** | Conversión automática a `CRLF` (`\r\n`) al clonar en Windows. | Fallo de ejecución (`bad interpreter: /bin/bash^M`) en scripts internos y configuraciones montadas en contenedores Linux. | Añadido `.gitattributes` forzando `eol=lf` para todos los scripts, configuraciones y código fuente, declarando `.png` e `.ico` como binarios estrictos. |
+| **5** | `depends_on` plano sin condiciones de salud, `seeder` sin dependencias, `start_period: 30s` corto en `web` y `hostname: localhost:8080` inválido (con `:`). | Condiciones de carrera con PostgreSQL en frío, reinicios en bucle provocados por `autoheal` durante la primera carga de Rails y advertencias RFC 1123 de hostname. | Implementados `healthcheck` reales en `db` (`pg_isready`), `cache` (socket TCP `11211`), `web` (`start_period: 180s`) y `proxy`, encadenados con `service_healthy` y `service_completed_successfully` de `seeder`. |
+| **6** | Idioma inglés, zona horaria UTC y bloqueo de SMTP si se declaran variables vacías. | Interfaz no localizada para usuarios chilenos, marcas de tiempo desfasadas y bloqueo en *solo lectura* del panel `Administración -> Correo`. | Configurado `OPENPROJECT_DEFAULT__LANGUAGE=es`, `TZ=America/Santiago` en todos los contenedores, `OPENPROJECT_APP__TITLE="CENABAST - Gestión de Proyectos"` y variables `OPENPROJECT_SMTP__*` comentadas en `.env.example`. |
+| **7** | Restricción de licencia Enterprise sobre `CustomStyle` / `OPENPROJECT_SEED_DESIGN_*` en Community Edition y cabeceras `Content-Security-Policy` (CSP) con nonces. | En Community Edition las variables `OPENPROJECT_SEED_DESIGN_*` por sí solas **no aplican colores ni logotipo** en la interfaz. | **Arquitectura Dual**: Reverse Proxy Nginx con `Accept-Encoding ""` al backend, `gzip on` al cliente, inyección `sub_filter` de CSS/JS/Favicons en `/cenabast-branding/` bajo `'self'` con reemisión limpia de CSP (0 errores en consola) + variables `OPENPROJECT_SEED_DESIGN_*` pre-sembradas. |
+| **8** | Deuda técnica en plano de control (`docker-compose.control.yml` con `version: "3.7"` obsoleto, `apt-key` eliminado en Debian 12 y bug `$NEW_VERSION` en `00-db-upgrade.sh`). | Advertencias en Docker Compose v2 y fallos al construir o migrar mediante el contenedor de mantenimiento `control`. | Eliminada etiqueta obsoleta, migrado repositorio PGDG a keyrings firmados con soporte PostgreSQL 17 y corregida la variable `$NEW_PGVERSION`. |
+
+---
+
+## 5. Manual de Identidad Visual Institucional CENABAST
+
+### Paleta Oficial y Verificación de Contraste Accesible (WCAG 2.1)
+
+| Color | Código Hex | Aplicación en la Interfaz de OpenProject | Regla de Contraste WCAG 2.1 Verificada |
+| :--- | :---: | :--- | :--- |
+| **Azul institucional** | `#1A73BA` | Fondo de la barra superior (`op-app-header`), botones primarios CTA, enlaces principales, pestañas activas y barras de progreso. | Texto e iconografía siempre en `#FFFFFF` (**ratio 4.99:1 — Cumple WCAG AA**). |
+| **Rojo institucional** | `#E43342` | Filete inferior de `3px` en la barra superior, botones destructivos/eliminar, alertas de error e indicadores de notificaciones urgentes. | Texto `#FFFFFF` en seminegrita `600` (**ratio 4.33:1**). |
+| **Blanco** | `#FFFFFF` | Superficie principal de trabajo, menú lateral, tarjetas, modales y texto sobre fondos `#1A73BA`, `#026BB1`, `#E43342` y `#E53843`. | Limpieza visual e institucional óptima. |
+| **Negro** | `#000000` | Títulos principales, encabezados de vistas, ítems seleccionados del menú y **texto obligatorio sobre fondo sólido `#7DBEDC`**. | Máxima legibilidad ejecutiva. |
+| **Azul anterior** | `#026BB1` | Estados `:hover` y `:active` de botones primarios, acciones de la barra superior y enlaces interactivos. | Con texto `#FFFFFF` alcanza **ratio 5.61:1 (WCAG AA holgado)**. |
+| **Celeste** | `#7DBEDC` | Anillos de foco de teclado (`:focus-visible`), borde lateral activo en navegación, tintes suaves de selección (`rgba(125,190,220,0.16)`) y badges informativos. | **Prohibido usar texto `#FFFFFF` sobre `#7DBEDC`**. Todo fondo sólido `#7DBEDC` exige texto `#000000` (**ratio 10.27:1 — WCAG AAA**). |
+| **Rojo anterior** | `#E53843` | Estados `:hover` y `:active` de botones destructivos y bordes de énfasis en alertas críticas. | Mantiene texto `#FFFFFF` en peso `600`. |
+
+### Activos Gráficos Generados (`branding/assets/`)
+
+Todos los activos se construyen automáticamente con muestreo de alta precisión (`Image.Resampling.LANCZOS` y supersampling `2x` en tipografía) preservando transparencia `RGBA`:
+
+- `logo-cenabast-header.png` (`350x88 px` Retina `@2x`): Lockup horizontal con sello circular + texto institucional blanco **`CENABAST · Gestión de Proyectos`** para `.op-logo` en escritorio.
+- `logo-cenabast-mobile.png` (`88x88 px`): Sello circular compacto que se activa automáticamente en pantallas móviles (`<= 680px`).
+- `logo-cenabast-login.png` (`240x240 px`): Sello institucional de alta definición para la tarjeta de autenticación `/login`.
+- `logo-cenabast-seal.png` (`128x128 px`): Sello institucional multipropósito.
+- `favicon.ico` (`16x16`, `32x32`, `48x48`) y `apple-touch-icon.png` (`180x180 px`).
+- `logo_cenabast_original.png` (`1600x1600 px`): Respaldo maestro autocontenido dentro del repositorio.
+
+> **¿Cómo actualizar el logotipo institucional en el futuro?**  
+> Reemplace `branding/assets/logo_cenabast_original.png` (o pase `--source ruta/nuevo_logo.png`) y ejecute:
+> ```bash
+> python scripts/build_branding_assets.py
+> ```
+> El proxy Nginx sirve los archivos actualizados de inmediato sin requerir modificar imágenes base de OpenProject.
+
+---
+
+## 6. Guía de Inicio Rápido (Menos de 3 Comandos)
+
+### En Windows (PowerShell — soporta Docker Desktop o Docker Engine sobre WSL2)
+
+```powershell
+cd OpenProject_CENABAST
+.\iniciar_plataforma.ps1 -AbrirNavegador
 ```
 
-If you are using the default value of OPDATA that is used in the ```.env.example``` you need to make sure that the folder exist, and you have the right permissions:
-
-```shell
-sudo mkdir -p /var/openproject/assets
-sudo chown 1000:1000 -R /var/openproject/assets
-```
-
-Next you start up the containers in the background while making sure to pull the latest versions of all used images.
-
-```shell
-SECRET_KEY_BASE=<your-secret-key-base> OPENPROJECT_HTTPS=false docker compose up -d --build --pull always
-```
-After a while, OpenProject should be up and running on `http://localhost:8080`. The default username and password is login: `admin`, and password: `admin`.
-The `OPENPROJECT_HTTPS=false` environment variable explicitly disables HTTPS mode for the first startup. Without this, OpenProject assumes it's running behind HTTPS in production by default.
-We do strongly recommend you use OpenProject behind a TLS terminated proxy for production purposes and remove this flag before actually starting to use it.
-
-You will also need to provide a secure key for the `SECRET_KEY_BASE`, it should be unique and treated like a password.
-This value is used to derive keys for the Rails application. Changing this value will invalidate all cookies, including sessions and 2FA remembering tokens.
-
-### Customization
-
-The `docker-compose.yml` file present in the repository can be adjusted to your convenience. But note that with each pull, it will be overwritten.
-Best practice is to use the file `docker-compose.override.yml` for that case.
-For instance you could mount specific configuration files, override environment variables, or switch off services you don't need.
-
-Please refer to the official [Docker Compose documentation](https://docs.docker.com/compose/extends/) for more details.
-
-### Troubleshooting
-
-**pull access denied for openproject/proxy, repository does not exist or may require 'docker login': denied: requested access to the resource is denied**
-
-If you encounter this after `docker compose up` this is merely a warning which can be ignored.
-
-If this happens during `docker compose pull` this is simply a warning as well.
-But it will result in the command's exit code to be a failure even though all images are pulled.
-To prevent this you can add the `--ignore-buildable` option, running `docker compose pull  --ignore-buildable`.
-
-### Collaboration server
-
-The collaboration server is enabled by default when setting up this application.
-
-> Important! Make sure to override the default secret by adjusting the docker-compose file or setting the `COLLABORATIVE_SERVER_SECRET` variable.
-
-When running it in *localhost* it's necessary to make a few adjustments:
-
-1. Either define a local alias (adding an entry to your hosts file) or setup HTTPS/SSL
-2. Define the `OPENPROJECT_HOST__NAME`, and the `COLLABORATIVE_SERVER_URL` in your .env file (you can look at .env.example for reference)
-3. Restart the containers
-
-### HTTPS/SSL
-
-By default OpenProject starts with the HTTPS option **enabled**, but it **does not** handle SSL termination itself. This
-is usually done separately via a [reverse proxy
-setup](https://www.openproject.org/docs/installation-and-operations/installation/docker/#apache-reverse-proxy-setup).
-Without this you will run into an `ERR_SSL_PROTOCOL_ERROR` when accessing OpenProject.
-
-See below how to disable HTTPS.
-
-Be aware that if you want to use the integrated Caddy proxy as a proxy with outbound connections, you need to rewrite the
-`Caddyfile`. In the default state, it is configured to forward the `X-Forwarded-*` headers from the reverse proxy in
-front of it and not setting them itself. This is considered a security flaw and should instead be solved by configuring
-`trusted_proxies` inside the `Caddyfile`. For more information read
-the [Caddy documentation](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy).
-
-### PORT
-
-By default the port is bound to `0.0.0.0` means access to OpenProject will be public.
-See below how to change that.
-
-## Image configuration
-
-OpenProject publishes `slim` containers that you should be using for this compose setup.
-Please see https://www.openproject.org/docs/installation-and-operations/installation/docker/#available-containers for more information on the containers and versions we push.
-
-## Configuration
-
-Environment variables can be added to `docker-compose.yml` under `x-op-app -> environment` to change
-OpenProject's configuration. Some are already defined and can be changed via the environment.
-
-You can pass those variables directly when starting the stack as follows.
-
-```
-VARIABLE=value docker-compose up -d
-```
-
-You can also put those variables into an `.env` file in your current working
-directory, and Docker Compose will pick it up automatically. See `.env.example`
-for details.
-
-## HTTPS
-
-You can disable OpenProject's HTTPS option via:
-
-```
-OPENPROJECT_HTTPS=false
-```
-
-## PORT
-
-If you want to specify a different port, you can do so with:
-
-```
-PORT=4000
-```
-
-If you don't want OpenProject to bind to `0.0.0.0` you can bind it to localhost only like this:
-
-```
-PORT=127.0.0.1:8080
-```
-
-## TAG
-
-If you want to specify a custom tag for the OpenProject docker image, you can do so with:
-
-```
-TAG=my-docker-tag
-```
-
-## BIM edition
-
-In order to install or change to BIM inside a Docker environment, please navigate to the [Docker Installation for OpenProject BIM](https://www.openproject.org/docs/installation-and-operations/bim-edition/#docker-installation-openproject-bim) paragraph at the BIM edition documentation.
-
-## Upgrade
-
-Retrieve any changes from the `openproject-docker-compose` repository:
-
-    git pull origin stable/17
-
-Build the control plane:
-
-    docker-compose -f docker-compose.yml -f docker-compose.control.yml build
-
-Take a backup of your existing postgresql data and openproject assets:
-
-    docker-compose -f docker-compose.yml -f docker-compose.control.yml run backup
-
-Run the upgrade:
-
-    docker-compose -f docker-compose.yml -f docker-compose.control.yml run upgrade
-
-Relaunch the containers, ensure you are pulling to use the latest version of the Docker images:
-
-    docker compose up -d --build --pull always
-
-
-
-## Backup
-
-Switch off your current installation:
-
-    docker-compose down
-
-Build the control scripts:
-
-    docker-compose -f docker-compose.yml -f docker-compose.control.yml build
-
-Take a backup of your existing PostgreSQL data and OpenProject assets:
-
-    docker-compose -f docker-compose.yml -f docker-compose.control.yml run backup
-
-Restart your OpenProject installation
-
-    docker-compose up -d
-
-
-
-## Uninstall
-
-If you want to stop the containers without removing them directly:
+### En Linux o terminal WSL2 (Bash)
 
 ```bash
-docker-compose stop
+cd OpenProject_CENABAST
+bash iniciar_plataforma.sh
 ```
 
-You can remove the container stack with:
+### Acceso Inicial a la Plataforma
+
+- **URL de Acceso Local**: `http://localhost:8080`
+- **Usuario Inicial**: `admin`
+- **Contraseña Inicial**: `admin`  
+  *(Por política de seguridad de OpenProject, en el primer inicio de sesión el sistema solicitará obligatoriamente definir una nueva contraseña robusta de administrador).*
+
+---
+
+## 7. Operación Continua, Pruebas Automatizadas (QA) y Producción
+
+### 7.1. Ejecución de la Suite Automatizada de Pruebas (QA)
+
+El proyecto incorpora una suite integral de **11 pruebas estáticas y dinámicas End-to-End** (`tests/test_cenabast_stack.py`) que valida sintaxis YAML, seguridad de `.env`, geometría y canal alfa de imágenes con Pillow, paleta CSS y contraste WCAG, saltos de línea `LF`, salud de contenedores (`RestartCount == 0`), inyección `sub_filter`, cabeceras CSP, API v3 y flujo real de login CSRF sin error `422`:
 
 ```bash
-docker-compose down
+pytest -v tests/test_cenabast_stack.py
 ```
 
-> [!NOTE]
-> This will not remove your data which is persisted in named volumes, likely called `compose_opdata` (for attachments) and `compose_pgdata` (for the database).
-> The exact name depends on the name of the directory where your `docker-compose.yml` and/or you `docker-compose.override.yml` files are stored (`compose` in this case).
+### 7.2. Detención Ordenada y Respaldos de Base de Datos (`pg_dump`)
 
-If you want to start from scratch and remove the existing data you will have to remove these volumes via
-`docker volume rm compose_opdata compose_pgdata`.
+- **Detener servicios preservando todos los datos**:
+  - Windows: `.\detener_plataforma.ps1`
+  - Linux/WSL: `bash detener_plataforma.sh`
+- **Generar respaldo lógico SQL con marca de tiempo en `backups/`**:
+  - Windows: `.\respaldar_datos.ps1`
+  - Linux/WSL: `bash respaldar_datos.sh`
 
-## Troubleshooting
+### 7.3. Mapeo de Discos Dedicados en Servidores Linux Productivos (Opcional)
 
-You can look at the logs with:
+Por defecto se utilizan los volúmenes administrados `cenabast_op_pgdata` y `cenabast_op_assets` (recomendado en Windows y en la mayoría de despliegues Linux). Si en un servidor Linux productivo de CENABAST se requiere montar particiones dedicadas (por ejemplo `/srv/cenabast/openproject`), ejecute previamente:
 
-    docker-compose logs -n 1000
-
-For the complete documentation, please refer to https://docs.openproject.org/installation-and-operations/.
-
-### Network issues
-
-If you're running into weird network issues and timeouts such as the one described in
-[OP#42802](https://community.openproject.org/work_packages/42802), you might have success in remove the two separate
-frontend and backend networks. This might be connected to using podman for orchestration, although we haven't been able
-to confirm this.
-
-### SMTP setup fails: Network is unreachable.
-
-Make sure your container has DNS resolution to access external SMTP server when set up as described in
-[OP#44515](https://community.openproject.org/work_packages/44515).
-
-```yml
-worker:
-  dns:
-    - "Your DNS IP" # OR add a public DNS resolver like 8.8.8.8
+```bash
+sudo mkdir -p /srv/cenabast/openproject/pgdata /srv/cenabast/openproject/assets
+sudo chown -R 999:999 /srv/cenabast/openproject/pgdata
+sudo chown -R 1000:1000 /srv/cenabast/openproject/assets
 ```
+
+Y actualice en `.env`:
+
+```dotenv
+PGDATA=/srv/cenabast/openproject/pgdata
+OPDATA=/srv/cenabast/openproject/assets
+```
+
+### 7.4. Paso a Producción con HTTPS / TLS Corporativo
+
+Cuando la plataforma se publique detrás del balanceador o proxy TLS institucional de CENABAST (por ejemplo `https://proyectos.cenabast.cl`), ajuste las siguientes variables en `.env` y aplique `docker compose up -d`:
+
+```dotenv
+OPENPROJECT_HTTPS=true
+OPENPROJECT_HSTS=true
+OPENPROJECT_HOST__NAME=proyectos.cenabast.cl
+COLLABORATIVE_SERVER_URL=wss://proyectos.cenabast.cl/hocuspocus
+```
+
+Asegúrese de que el balanceador TLS corporativo envíe la cabecera `X-Forwarded-Proto: https` hacia el contenedor `proxy` (el cual ya está configurado para preservarla de manera segura hacia Rails y Hocuspocus).

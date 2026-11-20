@@ -1,4 +1,11 @@
+# Archivos sensibles y locales de entorno
 .env
-
 docker-compose.override.yml
+
+# Respaldos de base de datos y adjuntos
 backups/
+
+# Cachés de Python y pruebas automatizadas
+__pycache__/
+*.py[cod]
+.pytest_cache/

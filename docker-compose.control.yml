@@ -1,4 +1,8 @@
-version: "3.7"
+# ==============================================================================
+# CENABAST - Plano de Control para Mantenimiento Offline (Backup / Upgrade PG)
+# Corregido respecto al upstream: sin etiqueta `version` obsoleta, volúmenes
+# nombrados sincronizados y desactivación completa de servicios auxiliares.
+# ==============================================================================
 
 volumes:
   pgupgrade:
@@ -14,7 +18,7 @@ services:
     environment:
       PGDATA: /var/lib/postgresql/data
     volumes:
-      - "${PGDATA:-pgdata}:/var/lib/postgresql/data"
+      - "${PGDATA:-cenabast_op_pgdata}:/var/lib/postgresql/data"
       - "./control:/control"
     entrypoint: ["/control/upgrade/entrypoint.sh"]
   backup:
@@ -25,8 +29,8 @@ services:
       PGDATA: /var/lib/postgresql/data
       OPDATA: /var/openproject/assets
     volumes:
-      - "${PGDATA:-pgdata}:/var/lib/postgresql/data"
-      - "${OPDATA:-opdata}:/var/openproject/assets"
+      - "${PGDATA:-cenabast_op_pgdata}:/var/lib/postgresql/data"
+      - "${OPDATA:-cenabast_op_assets}:/var/openproject/assets"
       - "./backups:/backups"
       - "./control:/control"
     entrypoint: ["/control/backup/entrypoint.sh"]
@@ -48,4 +52,9 @@ services:
   cache:
     restart: "no"
     entrypoint: ["echo", "disabled"]
-
+  hocuspocus:
+    restart: "no"
+    entrypoint: ["echo", "disabled"]
+  autoheal:
+    restart: "no"
+    entrypoint: ["echo", "disabled"]

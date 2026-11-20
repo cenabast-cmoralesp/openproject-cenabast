@@ -1,8 +1,17 @@
-FROM caddy:2
+# ==============================================================================
+# CENABAST - Imagen de Reverse Proxy Institucional para OpenProject
+# Basada en nginx:stable-alpine con configuración y activos de marca integrados
+# ==============================================================================
+FROM nginx:stable-alpine
 
-COPY ./Caddyfile.template /etc/caddy/Caddyfile.template
+RUN apk add --no-cache tzdata curl
 
-ARG APP_HOST
-RUN sed 's|${APP_HOST}|'"$APP_HOST"'|g' /etc/caddy/Caddyfile.template > /etc/caddy/Caddyfile
+COPY docker/proxy/nginx.conf /etc/nginx/nginx.conf
+COPY branding/ /usr/share/nginx/html/cenabast-branding/
 
-ENTRYPOINT ["caddy", "run", "--config", "/etc/caddy/Caddyfile"]
+RUN chmod -R a+rX /usr/share/nginx/html/cenabast-branding && \
+    nginx -t
+
+EXPOSE 80
+
+CMD ["nginx", "-g", "daemon off;"]

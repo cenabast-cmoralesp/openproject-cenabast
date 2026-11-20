@@ -1,0 +1,480 @@
+/*!
+ * =============================================================================
+ * CENABAST - Tema Institucional Oficial para OpenProject 17+
+ * Central de Abastecimiento del Sistema Nacional de Servicios de Salud (SNSS)
+ * =============================================================================
+ * Paleta Institucional Verificada (WCAG 2.1 AA / AAA):
+ *   - Azul institucional  : #1A73BA (con texto #FFFFFF -> contraste 4.99:1 AA)
+ *   - Rojo institucional  : #E43342 (con texto #FFFFFF seminegrita -> 4.33:1)
+ *   - Blanco              : #FFFFFF (superficies limpias y texto sobre oscuros)
+ *   - Negro               : #000000 (títulos y texto obligatorio sobre #7DBEDC -> 10.27:1 AAA)
+ *   - Azul anterior       : #026BB1 (estados :hover / :active primarios -> 5.61:1 AA)
+ *   - Celeste             : #7DBEDC (foco accesible, indicadores y badges con texto #000000)
+ *   - Rojo anterior       : #E53843 (estados :hover / :active destructivos y bordes críticos)
+ * =============================================================================
+ */
+
+:root,
+[data-color-mode],
+[data-color-mode][data-light-theme="light"] {
+  /* Paleta maestra CENABAST */
+  --cenabast-blue: #1A73BA;
+  --cenabast-blue-hover: #026BB1;
+  --cenabast-red: #E43342;
+  --cenabast-red-hover: #E53843;
+  --cenabast-sky: #7DBEDC;
+  --cenabast-sky-tint: rgba(125, 190, 220, 0.16);
+  --cenabast-sky-tint-strong: rgba(125, 190, 220, 0.26);
+  --cenabast-white: #FFFFFF;
+  --cenabast-black: #000000;
+
+  /* Neutros ergonómicos empresariales */
+  --cenabast-text-body: #111827;
+  --cenabast-text-muted: #4B5563;
+  --cenabast-border-subtle: #E5E7EB;
+  --cenabast-row-alt: #F8FAFC;
+
+  /* Variables nativas de diseño de OpenProject */
+  --header-bg-color: #1A73BA !important;
+  --header-item-font-color: #FFFFFF !important;
+  --header-item-font-hover-color: #FFFFFF !important;
+  --header-item-bg-hover-color: #026BB1 !important;
+  --header-border-bottom-width: 3px !important;
+  --header-border-bottom-color: #E43342 !important;
+
+  --primary-button-color: #1A73BA !important;
+  --primary-button-color--major1: #026BB1 !important;
+  --primary-button-color--minor1: rgba(125, 190, 220, 0.24) !important;
+  --primary-button-color--minor2: #7DBEDC !important;
+  --font-color-on-primary: #FFFFFF !important;
+
+  --button--primary-background-color: #1A73BA !important;
+  --button--primary-background-hover-color: #026BB1 !important;
+  --button--primary-background-active-color: #026BB1 !important;
+  --button--primary-border-color: #1A73BA !important;
+  --button--primary-font-color: #FFFFFF !important;
+
+  --accent-color: #1A73BA !important;
+  --accent-color--major1: #026BB1 !important;
+  --accent-color--major2: #026BB1 !important;
+  --accent-color--minor1: rgba(125, 190, 220, 0.18) !important;
+  --accent-color--minor2: #7DBEDC !important;
+  --control-checked-color: #1A73BA !important;
+  --control-checked-color--major1: #026BB1 !important;
+
+  --main-menu-bg-color: #FFFFFF !important;
+  --main-menu-font-color: #111827 !important;
+  --main-menu-selected-font-color: #000000 !important;
+  --main-menu-bg-selected-background: rgba(125, 190, 220, 0.20) !important;
+  --main-menu-bg-hover-background: rgba(125, 190, 220, 0.12) !important;
+  --main-menu-border-color: #E5E7EB !important;
+
+  --body-background: #FFFFFF;
+  --body-font-color: #111827;
+
+  /* Variables de Primer Design System (OpenProject 17+) */
+  --fgColor-accent: #1A73BA !important;
+  --fgColor-link: #1A73BA !important;
+  --bgColor-accent-emphasis: #1A73BA !important;
+  --bgColor-accent-muted: rgba(125, 190, 220, 0.16) !important;
+  --borderColor-accent-emphasis: #1A73BA !important;
+  --borderColor-accent-muted: #7DBEDC !important;
+
+  --button-primary-bgColor-rest: #1A73BA !important;
+  --button-primary-bgColor-hover: #026BB1 !important;
+  --button-primary-bgColor-active: #026BB1 !important;
+  --button-primary-borderColor-rest: #1A73BA !important;
+  --button-primary-borderColor-hover: #026BB1 !important;
+  --button-primary-fgColor-rest: #FFFFFF !important;
+  --control-primary-bgColor-rest: #1A73BA !important;
+  --control-primary-bgColor-hover: #026BB1 !important;
+
+  --button-danger-bgColor-rest: #E43342 !important;
+  --button-danger-bgColor-hover: #E53843 !important;
+  --button-danger-bgColor-active: #E53843 !important;
+  --button-danger-borderColor-rest: #E43342 !important;
+  --button-danger-borderColor-hover: #E53843 !important;
+  --button-danger-fgColor-rest: #FFFFFF !important;
+  --button-danger-fgColor-hover: #FFFFFF !important;
+
+  --fgColor-danger: #E43342 !important;
+  --bgColor-danger-emphasis: #E43342 !important;
+  --borderColor-danger-emphasis: #E53843 !important;
+
+  --control-checked-bgColor-rest: #1A73BA !important;
+  --control-checked-bgColor-hover: #026BB1 !important;
+  --control-checked-bgColor-active: #026BB1 !important;
+  --focus-outlineColor: #7DBEDC !important;
+}
+
+/* ==========================================================================
+   1. CABECERA GLOBAL INSTITUCIONAL (op-app-header) Y LOGOTIPO CENABAST
+   ========================================================================== */
+header.op-app-header,
+.op-app-header {
+  background-color: #1A73BA !important;
+  border-bottom: 3px solid #E43342 !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+/* Botones, íconos y menús de la barra superior sobre fondo #1A73BA */
+.op-app-header .op-app-menu--item-action,
+.op-app-header .op-app-header--primer-button,
+.op-app-header a:not(.Button--danger),
+.op-app-header button:not(.Button--danger),
+.op-app-header svg.octicon {
+  color: #FFFFFF !important;
+}
+
+.op-app-header .op-app-menu--item-action:hover,
+.op-app-header .op-app-menu--item-action:focus,
+.op-app-header .op-app-header--primer-button:hover,
+.op-app-header .op-app-header--primer-button:active {
+  background-color: #026BB1 !important;
+  color: #FFFFFF !important;
+}
+
+/* Buscador global en barra superior */
+.op-app-header .op-app-search input,
+.op-app-header .top-menu-search--input {
+  background-color: rgba(255, 255, 255, 0.16) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.35) !important;
+}
+
+.op-app-header .op-app-search input::placeholder,
+.op-app-header .top-menu-search--input::placeholder {
+  color: rgba(255, 255, 255, 0.88) !important;
+}
+
+.op-app-header .op-app-search input:focus,
+.op-app-header .top-menu-search--input:focus {
+  background-color: #FFFFFF !important;
+  color: #000000 !important;
+  outline: 2px solid #7DBEDC !important;
+}
+
+/* Contenedor del Logotipo CENABAST en Escritorio */
+.op-app-header .op-logo {
+  display: flex !important;
+  align-items: center !important;
+  height: 46px !important;
+  margin: 0 8px 0 4px !important;
+}
+
+.op-logo--link:not(.op-logo--icon),
+.op-logo--link.op-logo--link_high_contrast:not(.op-logo--icon),
+[data-auto-theme-switcher-target="desktopLogo"] {
+  display: inline-block !important;
+  width: 178px !important;
+  min-width: 178px !important;
+  height: 42px !important;
+  background-image: url("/cenabast-branding/assets/logo-cenabast-header.png") !important;
+  background-size: contain !important;
+  background-repeat: no-repeat !important;
+  background-position: left center !important;
+  text-indent: -9999px !important;
+  overflow: hidden !important;
+  color: transparent !important;
+}
+
+/* Ocultar cualquier SVG/IMG hijo residual del logo predeterminado */
+.op-logo--link img,
+.op-logo--link svg {
+  display: none !important;
+}
+
+/* Sello compacto CENABAST para vista móvil y menú de módulos */
+.op-logo--icon,
+.op-logo--icon_white,
+[data-auto-theme-switcher-target="mobileLogo"] {
+  background-image: url("/cenabast-branding/assets/logo-cenabast-mobile.png") !important;
+  background-size: contain !important;
+  background-repeat: no-repeat !important;
+  background-position: center center !important;
+  width: 40px !important;
+  min-width: 40px !important;
+  height: 40px !important;
+  text-indent: -9999px !important;
+  overflow: hidden !important;
+}
+
+@media (min-width: 681px) {
+  .op-app-header [data-auto-theme-switcher-target="mobileLogo"] {
+    display: none !important;
+  }
+}
+
+@media (max-width: 680px) {
+  .op-app-header div.op-logo:has([data-auto-theme-switcher-target="desktopLogo"]),
+  .op-app-header [data-auto-theme-switcher-target="desktopLogo"] {
+    display: none !important;
+  }
+
+  .op-app-header [data-auto-theme-switcher-target="mobileLogo"] {
+    display: inline-block !important;
+    width: 38px !important;
+    min-width: 38px !important;
+    height: 38px !important;
+    margin: 0 4px !important;
+  }
+}
+
+/* ==========================================================================
+   2. BOTONES PRIMARIOS, DESTRUCTIVOS Y ESTADOS INTERACTIVOS
+   ========================================================================== */
+.button.-primary,
+.button.-highlight,
+.Button--primary,
+button.Button--primary,
+a.Button--primary,
+input[type="submit"].button.-primary {
+  background-color: #1A73BA !important;
+  border-color: #1A73BA !important;
+  color: #FFFFFF !important;
+  font-weight: 600;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.button.-primary:hover,
+.button.-primary:active,
+.button.-highlight:hover,
+.Button--primary:hover,
+.Button--primary:active,
+button.Button--primary:hover,
+a.Button--primary:hover {
+  background-color: #026BB1 !important;
+  border-color: #026BB1 !important;
+  color: #FFFFFF !important;
+}
+
+/* Botones destructivos / eliminar en Rojo Institucional (#E43342 -> #E53843) */
+.button.-danger,
+.Button--danger,
+button.Button--danger,
+a.Button--danger {
+  background-color: #E43342 !important;
+  border-color: #E43342 !important;
+  color: #FFFFFF !important;
+  font-weight: 600 !important;
+}
+
+.button.-danger:hover,
+.button.-danger:active,
+.Button--danger:hover,
+.Button--danger:active,
+button.Button--danger:hover,
+a.Button--danger:hover {
+  background-color: #E53843 !important;
+  border-color: #E53843 !important;
+  color: #FFFFFF !important;
+  font-weight: 600 !important;
+}
+
+/* ==========================================================================
+   3. ENLACES, TIPOGRAFÍA PRINCIPAL Y ACCESIBILIDAD POR TECLADO (CELESTE)
+   ========================================================================== */
+h1,
+h2,
+h3,
+h4,
+.PageHeader-title,
+.Subhead-heading,
+.toolbar--title {
+  color: #000000;
+}
+
+a:not(.button):not(.Button):not(.op-logo--link):not(.main-menu--item-node) {
+  color: #1A73BA;
+}
+
+a:not(.button):not(.Button):not(.op-logo--link):not(.main-menu--item-node):hover {
+  color: #026BB1;
+}
+
+/* Anillo de foco accesible WCAG en Celeste institucional (#7DBEDC) */
+:focus-visible,
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #7DBEDC !important;
+  outline-offset: 2px !important;
+}
+
+/* ==========================================================================
+   4. MENÚ LATERAL DE NAVEGACIÓN, TABLAS DE PAQUETES DE TRABAJO Y GANTT
+   ========================================================================== */
+#main-menu,
+.main-menu {
+  background-color: #FFFFFF !important;
+  border-right: 1px solid #E5E7EB !important;
+}
+
+#main-menu a.selected,
+#main-menu .main-menu--children li > a.selected,
+.op-sidemenu--item-action_active,
+.ActionListItem--navActive {
+  background-color: rgba(125, 190, 220, 0.18) !important;
+  color: #000000 !important;
+  border-left: 4px solid #7DBEDC !important;
+  font-weight: 600 !important;
+}
+
+#main-menu a:hover,
+.op-sidemenu--item-action:hover {
+  background-color: rgba(125, 190, 220, 0.12) !important;
+  color: #000000 !important;
+}
+
+/* Tablas de Paquetes de Trabajo (Work Packages) y vistas tabulares */
+.work-package-table tbody tr:nth-child(even),
+.generic-table tbody tr:nth-child(even) {
+  background-color: #F8FAFC;
+}
+
+.work-package-table tbody tr:hover,
+.generic-table tbody tr:hover,
+.wp-row.-checked,
+.work-package-table tbody tr.-checked {
+  background-color: rgba(125, 190, 220, 0.16) !important;
+}
+
+/* Pestañas activas y barras de avance */
+.op-tab-row--link_selected,
+.UnderlineNav-item[aria-current="page"],
+.UnderlineNav-item.selected {
+  border-bottom-color: #1A73BA !important;
+  color: #000000 !important;
+  font-weight: 600;
+}
+
+.progress-bar--inner,
+.Progress-item {
+  background-color: #1A73BA !important;
+}
+
+/* ==========================================================================
+   5. BADGES SECUNDARIOS EN CELESTE (REGLA ESTRICTA WCAG AAA: TEXTO #000000)
+   ========================================================================== */
+.cenabast-badge-info,
+.cenabast-tag-secondary,
+.Label--info-cenabast {
+  background-color: #7DBEDC !important;
+  color: #000000 !important;
+  border: 1px solid #1A73BA;
+  font-weight: 600;
+}
+
+/* Notificaciones urgentes, errores y badges críticos en Rojo Institucional */
+.op-ian-bell--indicator,
+.op-bubble,
+.badge.-error,
+.flash.-error,
+.op-toast.-error {
+  border-color: #E53843 !important;
+}
+
+.op-ian-bell--indicator,
+.op-bubble_red {
+  background-color: #E43342 !important;
+  color: #FFFFFF !important;
+  font-weight: 600 !important;
+}
+
+/* ==========================================================================
+   6. PANTALLA DE ACCESO (/login) CON IDENTIDAD VISUAL CENABAST
+   ========================================================================== */
+#login-form.form.-bordered,
+#login-form {
+  max-width: 440px;
+  margin: 40px auto !important;
+  padding: 32px 32px 28px !important;
+  background-color: #FFFFFF !important;
+  border: 1px solid #E5E7EB !important;
+  border-top: 5px solid #1A73BA !important;
+  border-radius: 10px !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08), 0 -3px 0 0 #E43342;
+}
+
+/* Sello institucional puro por CSS si el bloque JS aún no se ha montado */
+#login-form:not([data-cenabast-enhanced="true"])::before {
+  content: "";
+  display: block;
+  width: 96px;
+  height: 96px;
+  margin: 0 auto 16px auto;
+  background-image: url("/cenabast-branding/assets/logo-cenabast-login.png");
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.cenabast-login-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid #F8FAFC;
+}
+
+.cenabast-login-brand__logo {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  margin-bottom: 10px;
+}
+
+.cenabast-login-brand__title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #000000;
+  margin: 0;
+}
+
+.cenabast-login-brand__subtitle {
+  font-size: 0.85rem;
+  color: #4B5563;
+  margin: 4px 0 0 0;
+}
+
+#login-form h1 {
+  font-size: 1.15rem !important;
+  text-align: center;
+  color: #000000 !important;
+  margin-bottom: 12px !important;
+}
+
+#login-form input[type="submit"],
+#login-form .button.-primary,
+#login-form .Button--primary {
+  width: 100%;
+  justify-content: center;
+  background-color: #1A73BA !important;
+  border-color: #1A73BA !important;
+  color: #FFFFFF !important;
+  font-weight: 600 !important;
+  padding: 10px 16px !important;
+}
+
+#login-form input[type="submit"]:hover,
+#login-form .button.-primary:hover,
+#login-form .Button--primary:hover {
+  background-color: #026BB1 !important;
+  border-color: #026BB1 !important;
+}
+
+/* ==========================================================================
+   7. LIMPIEZA INSTITUCIONAL DE BANNERS COMERCIALES INTRUSIVOS
+   (Preserva intactas todas las pantallas administrativas legítimas)
+   ========================================================================== */
+.op-app-header .op-enterprise-upsell,
+.op-app-header a[href*="pricing"],
+.op-app-header a[href*="upgrade"],
+.homescreen--blocks .upsale-notification {
+  display: none !important;
+}
