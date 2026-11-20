@@ -19,6 +19,7 @@
     catalogs: { types: [], priorities: [], statuses: [], assignees: [] },
     anchorMonday: API.startOfWeekMonday(new Date()),
     daysCount: 7,
+    plannerMode: "calendar",
     showBacklog: true,
     draggedWpId: null
   };
@@ -151,6 +152,72 @@
         openEditModal(wpId);
       });
     });
+  }
+
+  function renderResourceManagementView() {
+    var days = getWindowDays();
+    updatePeriodHeader(days);
+    var winStartIso = API.formatISODate(days[0]);
+    var winEndIso = API.formatISODate(days[days.length - 1]);
+    var capacityHours = state.daysCount === 14 ? 80 : 40;
+    var members = collectMembers();
+
+    var html = '<div class="cb-table-wrap" style="border:0;box-shadow:none;"><table class="cb-table">';
+    html += '<thead><tr><th>Profesional / Recurso</th><th>Paquetes en Periodo</th><th>Proyectos Asociados</th><th>Horas Asignadas</th><th>Disponibilidad</th><th>Ocupación Semanal</th><th>Estado Carga</th></tr></thead><tbody>';
+
+    members.forEach(function (member) {
+      var assignedWps = state.workPackages.filter(function (wp) {
+        var assHref = (wp._links && wp._links.assignee && wp._links.assignee.href) || "__UNASSIGNED__";
+        if (assHref !== member.href) return false;
+        if (isClosedStatus(wp)) return false;
+        var s = wp.startDate || wp.date || wp.dueDate;
+        var e = wp.dueDate || wp.date || wp.startDate;
+        if (!s || !e) return true;
+        return !(e < winStartIso || s > winEndIso);
+      });
+
+      var hours = 0;
+      var projSet = {};
+      assignedWps.forEach(function (wp) {
+        var h = API.parseISODurationHours(wp.estimatedTime);
+        hours += h > 0 ? h : 4;
+        var pName = wp._links && wp._links.project && wp._links.project.title;
+        if (pName) projSet[pName] = true;
+      });
+      hours = Math.round(hours * 10) / 10;
+      var freeHours = Math.max(0, Math.round((capacityHours - hours) * 10) / 10);
+      var utilPct = member.href === "__UNASSIGNED__" ? 0 : Math.min(100, Math.round((hours / capacityHours) * 100));
+      var overloaded = member.href !== "__UNASSIGNED__" && hours > capacityHours;
+
+      var statusBadge = member.href === "__UNASSIGNED__"
+        ? '<span class="cb-badge cb-badge--warning">Por asignar</span>'
+        : (overloaded
+            ? '<span class="cb-badge cb-badge--danger">Sobrecarga (' + Math.round((hours / capacityHours) * 100) + '%)</span>'
+            : (hours === 0
+                ? '<span class="cb-badge cb-badge--sky">100% Disponible</span>'
+                : '<span class="cb-badge cb-badge--success">Carga Óptima</span>'));
+
+      html += '<tr>';
+      html += '  <td><strong>' + escapeHtml(member.name) + '</strong><div style="font-size:12px;color:var(--cb-text-muted);">' + escapeHtml(member.role) + '</div></td>';
+      html += '  <td><strong>' + assignedWps.length + '</strong> paquete(s)</td>';
+      html += '  <td style="font-size:12.5px;">' + (Object.keys(projSet).join(", ") || "—") + '</td>';
+      html += '  <td><strong>' + hours + ' h</strong></td>';
+      html += '  <td>' + (member.href === "__UNASSIGNED__" ? "—" : (freeHours + " h libres de " + capacityHours + " h")) + '</td>';
+      html += '  <td style="min-width:140px;"><div class="cb-progress"><div class="cb-progress__track"><div class="cb-progress__bar" style="width:' + utilPct + '%;' + (overloaded ? 'background:var(--cb-danger);' : '') + '"></div></div><span class="cb-progress__label">' + (member.href === "__UNASSIGNED__" ? "—" : (utilPct + "%")) + '</span></div></td>';
+      html += '  <td>' + statusBadge + '</td>';
+      html += '</tr>';
+    });
+
+    html += '</tbody></table></div>';
+    document.getElementById("schedule-viewport").innerHTML = html;
+  }
+
+  function renderMainPlannerView() {
+    if (state.plannerMode === "resources") {
+      renderResourceManagementView();
+    } else {
+      renderScheduleGrid();
+    }
   }
 
   function packIntervalsIntoTracks(items) {
@@ -585,7 +652,7 @@
       state.workPackages = res[0];
       state.catalogs = res[1];
       renderBacklog();
-      renderScheduleGrid();
+      renderMainPlannerView();
     });
   }
 
@@ -619,15 +686,35 @@
 
     document.getElementById("btn-prev-period").addEventListener("click", function () {
       state.anchorMonday = API.addDays(state.anchorMonday, -(state.daysCount === 14 ? 14 : 7));
-      renderScheduleGrid();
+      renderMainPlannerView();
     });
     document.getElementById("btn-next-period").addEventListener("click", function () {
       state.anchorMonday = API.addDays(state.anchorMonday, state.daysCount === 14 ? 14 : 7);
-      renderScheduleGrid();
+      renderMainPlannerView();
     });
     document.getElementById("btn-today").addEventListener("click", function () {
       state.anchorMonday = API.startOfWeekMonday(new Date());
-      renderScheduleGrid();
+      renderMainPlannerView();
+    });
+
+    var urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get("mode") === "resources") {
+      state.plannerMode = "resources";
+    }
+    document.querySelectorAll(".cb-segmented__btn[data-planner-mode]").forEach(function (btn) {
+      if (btn.getAttribute("data-planner-mode") === state.plannerMode) {
+        btn.classList.add("cb-segmented__btn--active");
+      } else {
+        btn.classList.remove("cb-segmented__btn--active");
+      }
+      btn.addEventListener("click", function () {
+        document.querySelectorAll(".cb-segmented__btn[data-planner-mode]").forEach(function (b) {
+          b.classList.remove("cb-segmented__btn--active");
+        });
+        btn.classList.add("cb-segmented__btn--active");
+        state.plannerMode = btn.getAttribute("data-planner-mode");
+        renderMainPlannerView();
+      });
     });
 
     document.querySelectorAll(".cb-segmented__btn[data-days]").forEach(function (btn) {
@@ -637,7 +724,7 @@
         });
         btn.classList.add("cb-segmented__btn--active");
         state.daysCount = parseInt(btn.getAttribute("data-days"), 10) || 7;
-        renderScheduleGrid();
+        renderMainPlannerView();
       });
     });
 

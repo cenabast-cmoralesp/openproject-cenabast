@@ -481,10 +481,14 @@ def test_12_cleanroom_carteras_and_team_planner_endpoints() -> None:
     endpoints = [
         ("/cenabast-branding/modulos/carteras.html", "text/html"),
         ("/cenabast-branding/modulos/planificador.html", "text/html"),
+        ("/cenabast-branding/modulos/compartidos.html", "text/html"),
+        ("/cenabast-branding/modulos/plantillas-reuniones.html", "text/html"),
         ("/cenabast-branding/modulos/modulos.css", "text/css"),
         ("/cenabast-branding/modulos/cenabast-api.js", "application/javascript"),
         ("/cenabast-branding/modulos/carteras.js", "application/javascript"),
         ("/cenabast-branding/modulos/planificador.js", "application/javascript"),
+        ("/cenabast-branding/modulos/compartidos.js", "application/javascript"),
+        ("/cenabast-branding/modulos/plantillas-reuniones.js", "application/javascript"),
     ]
     for route, mime in endpoints:
         resp = requests.get(f"{base_url}{route}", timeout=10)
@@ -494,10 +498,22 @@ def test_12_cleanroom_carteras_and_team_planner_endpoints() -> None:
         csp = resp.headers.get("Content-Security-Policy", "")
         assert "'self'" in csp, f"Falta directiva CSP 'self' en {route}"
 
-    # Verifica que cenabast-branding.js conecte las rutas de menú /portfolios y /team_planners
+    # Verifica que cenabast-branding.js conecte todas las rutas bloqueadas y limpie ruido Enterprise
     js_resp = requests.get(f"{base_url}/cenabast-branding/cenabast-branding.js", timeout=10)
-    assert "/cenabast-branding/modulos/carteras.html" in js_resp.text
-    assert "/cenabast-branding/modulos/planificador.html" in js_resp.text
+    for expected_hook in (
+        "/cenabast-branding/modulos/carteras.html",
+        "/cenabast-branding/modulos/planificador.html",
+        "/cenabast-branding/modulos/compartidos.html",
+        "/cenabast-branding/modulos/plantillas-reuniones.html",
+        "/share_upsell",
+        "/meetings/templates",
+        "/resource_planners",
+    ):
+        assert expected_hook in js_resp.text, f"Falta hook '{expected_hook}' en cenabast-branding.js"
+
+    css_resp = requests.get(f"{base_url}/cenabast-branding/cenabast-theme.css", timeout=10)
+    assert "octicon-op-enterprise-addons" in css_resp.text
+    assert "upsell-colored" in css_resp.text
 
 
 def test_13_api_v3_portfolio_and_planner_crud_integration() -> None:
@@ -608,6 +624,29 @@ def test_13_api_v3_portfolio_and_planner_crud_integration() -> None:
         )
         assert patch_resp.status_code == 200, f"Fallo PATCH work_packages: {patch_resp.status_code} {patch_resp.text}"
         assert patch_resp.json()["startDate"] == "2026-11-24"
+
+        # 4. Compartir Paquete con Usuario vía POST / GET / DELETE /api/v3/work_packages/:id/watchers
+        watch_post = requests.post(
+            f"{base_url}/api/v3/work_packages/{wp_id}/watchers",
+            auth=auth,
+            headers=headers,
+            json={"user": {"href": f"/api/v3/users/{user_id}"}},
+            timeout=15,
+        )
+        assert watch_post.status_code in (200, 201), f"Fallo POST watchers: {watch_post.status_code} {watch_post.text}"
+
+        watch_get = requests.get(f"{base_url}/api/v3/work_packages/{wp_id}/watchers", auth=auth, timeout=15)
+        assert watch_get.status_code == 200
+        watchers_list = watch_get.json()["_embedded"]["elements"]
+        assert any(str(w.get("id")) == str(user_id) for w in watchers_list), "El colaborador compartido no aparece en watchers."
+
+        watch_del = requests.delete(
+            f"{base_url}/api/v3/work_packages/{wp_id}/watchers/{user_id}",
+            auth=auth,
+            headers={"X-Requested-With": "XMLHttpRequest"},
+            timeout=15,
+        )
+        assert watch_del.status_code == 204, f"Fallo DELETE watchers: {watch_del.status_code}"
     finally:
         proj_expr = str(created_project_id) if created_project_id else "nil"
         cleanup_rb = (

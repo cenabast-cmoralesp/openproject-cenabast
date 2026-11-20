@@ -506,12 +506,25 @@ textarea:focus-visible {
 }
 
 /* ==========================================================================
-   8. LIMPIEZA INSTITUCIONAL DE BANNERS COMERCIALES INTRUSIVOS
-   (Preserva intactas todas las pantallas administrativas legítimas)
+   8. ELIMINACIÓN INTEGRAL DE ÍCONOS DE PLANES Y RUIDO COMERCIAL ENTERPRISE
+   (Limpia íconos upsell-colored y avisos comerciales en toda la interfaz)
    ========================================================================== */
-.op-app-header .op-enterprise-upsell,
+svg.octicon-op-enterprise-addons,
+.octicon-op-enterprise-addons,
+.upsell-colored,
+.op-enterprise-upsell,
+.op-enterprise-banner,
+.op-enterprise-banner--icon,
+opce-enterprise-banner,
+.upsell-banner,
+.upsale-notification,
+.homescreen--blocks .upsale-notification,
+[data-test-selector*="enterprise-banner"],
+[data-test-selector*="upsell-banner"],
 .op-app-header a[href*="pricing"],
 .op-app-header a[href*="upgrade"],
-.homescreen--blocks .upsale-notification {
+#main-menu li:has(> a[href="/admin/enterprise_tokens"]),
+#main-menu a[href="/admin/enterprise_tokens"],
+.menu-blocks--container a[href="/admin/enterprise_tokens"] {
   display: none !important;
 }

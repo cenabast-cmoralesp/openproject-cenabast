@@ -646,7 +646,12 @@
       if (ev.key === "Escape") closeModal();
     });
 
-    loadAllData();
+    loadAllData().then(function () {
+      var params = new URLSearchParams(window.location.search);
+      if (params.get("new") === "1") {
+        openModal("portfolio", null);
+      }
+    });
   }
 
   if (document.readyState === "loading") {

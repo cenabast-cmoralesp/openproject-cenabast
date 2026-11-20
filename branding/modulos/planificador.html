@@ -18,8 +18,9 @@
       <nav class="cb-topnav" aria-label="Navegación estratégica CENABAST">
         <a class="cb-topnav__link" href="/projects">Proyectos</a>
         <a class="cb-topnav__link" href="/cenabast-branding/modulos/carteras.html">Carteras</a>
-        <a class="cb-topnav__link cb-topnav__link--active" href="/cenabast-branding/modulos/planificador.html" aria-current="page">Planificador de Equipos</a>
-        <a class="cb-topnav__link" href="/work_packages">Paquetes de Trabajo</a>
+        <a class="cb-topnav__link cb-topnav__link--active" href="/cenabast-branding/modulos/planificador.html" aria-current="page">Planificador y Recursos</a>
+        <a class="cb-topnav__link" href="/cenabast-branding/modulos/compartidos.html">Compartidos</a>
+        <a class="cb-topnav__link" href="/cenabast-branding/modulos/plantillas-reuniones.html">Plantillas Reuniones</a>
       </nav>
     </div>
     <div class="cb-topbar__right">
@@ -57,7 +58,11 @@
       </div>
 
       <div class="cb-toolbar__group">
-        <div class="cb-segmented" role="group" aria-label="Escala de días">
+        <div class="cb-segmented" role="tablist" aria-label="Modo de planificación">
+          <button type="button" class="cb-segmented__btn cb-segmented__btn--active" data-planner-mode="calendar">Calendario Equipo</button>
+          <button type="button" class="cb-segmented__btn" data-planner-mode="resources">Gestión de Recursos</button>
+        </div>
+        <div class="cb-segmented" id="days-scale-group" role="group" aria-label="Escala de días">
           <button type="button" class="cb-segmented__btn" data-days="5">5 Días (Lun-Vie)</button>
           <button type="button" class="cb-segmented__btn cb-segmented__btn--active" data-days="7">1 Semana (7d)</button>
           <button type="button" class="cb-segmented__btn" data-days="14">2 Semanas (14d)</button>

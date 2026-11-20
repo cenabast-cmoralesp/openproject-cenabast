@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paquetes Compartidos | CENABAST - Gestión de Proyectos</title>
+  <link rel="icon" type="image/x-icon" href="/cenabast-branding/assets/favicon.ico">
+  <link rel="apple-touch-icon" href="/cenabast-branding/assets/apple-touch-icon.png">
+  <link rel="stylesheet" type="text/css" href="/cenabast-branding/modulos/modulos.css">
+</head>
+<body>
+  <header class="cb-topbar" role="banner">
+    <div class="cb-topbar__left">
+      <a class="cb-brand-link" href="/" title="Volver al Inicio de OpenProject CENABAST">
+        <img class="cb-brand-link__desktop" src="/cenabast-branding/assets/logo-cenabast-header.png" alt="CENABAST - Gestión de Proyectos">
+        <img class="cb-brand-link__mobile" src="/cenabast-branding/assets/logo-cenabast-mobile.png" alt="CENABAST">
+      </a>
+      <nav class="cb-topnav" aria-label="Navegación estratégica CENABAST">
+        <a class="cb-topnav__link" href="/projects">Proyectos</a>
+        <a class="cb-topnav__link" href="/cenabast-branding/modulos/carteras.html">Carteras</a>
+        <a class="cb-topnav__link" href="/cenabast-branding/modulos/planificador.html">Planificador y Recursos</a>
+        <a class="cb-topnav__link cb-topnav__link--active" href="/cenabast-branding/modulos/compartidos.html" aria-current="page">Compartidos</a>
+        <a class="cb-topnav__link" href="/cenabast-branding/modulos/plantillas-reuniones.html">Plantillas Reuniones</a>
+      </nav>
+    </div>
+    <div class="cb-topbar__right">
+      <div class="cb-user-pill" id="cb-user-info">
+        <div class="cb-avatar" id="cb-user-avatar">CB</div>
+        <span id="cb-user-name">Cargando sesión...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="cb-container" id="main-content">
+    <section class="cb-page-header">
+      <div>
+        <h1 class="cb-page-title" id="shared-page-title">Paquetes de Trabajo Compartidos</h1>
+        <p class="cb-page-subtitle">Gestión de colaboración transversal entre profesionales, encargados y observadores sobre paquetes de trabajo de OpenProject.</p>
+      </div>
+      <div class="cb-actions">
+        <a class="cb-btn" href="/work_packages" id="btn-back-wp">&larr; Volver a Todo Abierto</a>
+        <button type="button" class="cb-btn cb-btn--primary" id="btn-open-share-modal">+ Compartir Paquete con Usuario</button>
+      </div>
+    </section>
+
+    <section class="cb-kpi-grid" aria-label="Indicadores de colaboración">
+      <article class="cb-kpi-card">
+        <div class="cb-kpi-card__label">Compartidos con Usuarios</div>
+        <div class="cb-kpi-card__value" id="kpi-shared-users">-</div>
+        <div class="cb-kpi-card__meta">Con colaboradores, observadores o co-responsables</div>
+      </article>
+      <article class="cb-kpi-card">
+        <div class="cb-kpi-card__label">Compartidos Conmigo</div>
+        <div class="cb-kpi-card__value" id="kpi-shared-me">-</div>
+        <div class="cb-kpi-card__meta">Donde participo como colaborador, encargado o asignado</div>
+      </article>
+      <article class="cb-kpi-card">
+        <div class="cb-kpi-card__label">Abiertos en Colaboración</div>
+        <div class="cb-kpi-card__value" id="kpi-shared-open">-</div>
+        <div class="cb-kpi-card__meta">En ejecución activa</div>
+      </article>
+      <article class="cb-kpi-card">
+        <div class="cb-kpi-card__label">Profesionales Vinculados</div>
+        <div class="cb-kpi-card__value" id="kpi-shared-people">-</div>
+        <div class="cb-kpi-card__meta">Usuarios con acceso habilitado</div>
+      </article>
+    </section>
+
+    <section class="cb-toolbar" aria-label="Filtros y modo de compartición">
+      <div class="cb-toolbar__group">
+        <div class="cb-segmented" role="tablist" aria-label="Bandejas de paquetes compartidos">
+          <button type="button" class="cb-segmented__btn cb-segmented__btn--active" data-mode="shared_with_users" role="tab" aria-selected="true">Compartido con usuarios</button>
+          <button type="button" class="cb-segmented__btn" data-mode="shared_with_me" role="tab" aria-selected="false">Compartido conmigo</button>
+        </div>
+        <select id="sel-shared-project" class="cb-select" style="min-width:210px;" aria-label="Filtrar por proyecto">
+          <option value="">Todos los proyectos</option>
+        </select>
+        <input type="search" id="inp-shared-search" class="cb-input" placeholder="Buscar por asunto, #ID o usuario..." style="min-width:230px;">
+      </div>
+      <div class="cb-toolbar__group">
+        <button type="button" class="cb-btn cb-btn--sm" id="btn-refresh-shared">Sincronizar</button>
+      </div>
+    </section>
+
+    <section id="shared-viewport" aria-live="polite">
+      <div class="cb-skeleton"></div>
+      <div class="cb-skeleton"></div>
+    </section>
+  </main>
+
+  <!-- Modal: Compartir Paquete de Trabajo con Usuario -->
+  <div class="cb-modal-backdrop" id="modal-share" hidden>
+    <div class="cb-modal" role="dialog" aria-modal="true" aria-labelledby="modal-share-title">
+      <div class="cb-modal__header">
+        <h2 class="cb-modal__title" id="modal-share-title">Compartir Paquete de Trabajo con Usuario</h2>
+        <button type="button" class="cb-btn cb-btn--sm" id="btn-close-share-modal">Cerrar</button>
+      </div>
+      <form id="form-share">
+        <div class="cb-form-grid">
+          <div class="cb-field cb-field--full">
+            <label for="sh-wp">Paquete de Trabajo *</label>
+            <select id="sh-wp" class="cb-select" required></select>
+          </div>
+          <div class="cb-field">
+            <label for="sh-user">Usuario / Profesional Destinatario *</label>
+            <select id="sh-user" class="cb-select" required></select>
+          </div>
+          <div class="cb-field">
+            <label for="sh-role-mode">Nivel de Participación *</label>
+            <select id="sh-role-mode" class="cb-select">
+              <option value="watcher">Colaborador / Seguimiento (Ver y comentar)</option>
+              <option value="responsible">Encargado (Accountable) + Seguimiento</option>
+              <option value="assignee">Asignado Directo (Ejecutor) + Seguimiento</option>
+            </select>
+          </div>
+          <div class="cb-field cb-field--full">
+            <label for="sh-note">Nota de compartición en la bitácora del paquete (opcional)</label>
+            <textarea id="sh-note" class="cb-textarea" placeholder="Ej. Estimado/a, comparto este paquete para revisión técnica de especificaciones..."></textarea>
+          </div>
+          <div class="cb-field cb-field--full" id="sh-current-watchers-wrap" hidden>
+            <label>Usuarios actualmente con seguimiento en este paquete</label>
+            <div id="sh-current-watchers" style="display:flex;flex-wrap:wrap;gap:6px;padding:8px;border:1px solid var(--cb-border);border-radius:6px;background:var(--cb-surface);"></div>
+          </div>
+        </div>
+        <div class="cb-modal__footer">
+          <span style="font-size:12px;color:var(--cb-text-muted);">Habilita acceso al proyecto y vincula en OpenProject</span>
+          <div class="cb-actions">
+            <button type="button" class="cb-btn" id="btn-cancel-share-modal">Cancelar</button>
+            <button type="submit" class="cb-btn cb-btn--primary" id="btn-submit-share">Compartir ahora</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/cenabast-branding/modulos/cenabast-api.js"></script>
+  <script src="/cenabast-branding/modulos/compartidos.js"></script>
+</body>
+</html>

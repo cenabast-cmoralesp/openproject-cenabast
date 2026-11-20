@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plantillas de Reuniones | CENABAST - Gestión de Proyectos</title>
+  <link rel="icon" type="image/x-icon" href="/cenabast-branding/assets/favicon.ico">
+  <link rel="apple-touch-icon" href="/cenabast-branding/assets/apple-touch-icon.png">
+  <link rel="stylesheet" type="text/css" href="/cenabast-branding/modulos/modulos.css">
+</head>
+<body>
+  <header class="cb-topbar" role="banner">
+    <div class="cb-topbar__left">
+      <a class="cb-brand-link" href="/" title="Volver al Inicio de OpenProject CENABAST">
+        <img class="cb-brand-link__desktop" src="/cenabast-branding/assets/logo-cenabast-header.png" alt="CENABAST - Gestión de Proyectos">
+        <img class="cb-brand-link__mobile" src="/cenabast-branding/assets/logo-cenabast-mobile.png" alt="CENABAST">
+      </a>
+      <nav class="cb-topnav" aria-label="Navegación estratégica CENABAST">
+        <a class="cb-topnav__link" href="/projects">Proyectos</a>
+        <a class="cb-topnav__link" href="/cenabast-branding/modulos/carteras.html">Carteras</a>
+        <a class="cb-topnav__link" href="/cenabast-branding/modulos/planificador.html">Planificador y Recursos</a>
+        <a class="cb-topnav__link" href="/cenabast-branding/modulos/compartidos.html">Compartidos</a>
+        <a class="cb-topnav__link cb-topnav__link--active" href="/cenabast-branding/modulos/plantillas-reuniones.html" aria-current="page">Plantillas Reuniones</a>
+      </nav>
+    </div>
+    <div class="cb-topbar__right">
+      <div class="cb-user-pill" id="cb-user-info">
+        <div class="cb-avatar" id="cb-user-avatar">CB</div>
+        <span id="cb-user-name">Cargando sesión...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="cb-container" id="main-content">
+    <section class="cb-page-header">
+      <div>
+        <h1 class="cb-page-title">Plantillas Institucionales de Reuniones CENABAST</h1>
+        <p class="cb-page-subtitle">Estandarice comités, minutas y seguimiento creando reuniones dinámicas en OpenProject con tabla y tiempos precargados en un clic.</p>
+      </div>
+      <div class="cb-actions">
+        <a class="cb-btn" href="/meetings" id="btn-back-meetings">&larr; Volver a Reuniones</a>
+        <button type="button" class="cb-btn cb-btn--primary" id="btn-new-template">+ Nueva Plantilla</button>
+      </div>
+    </section>
+
+    <section class="cb-toolbar" aria-label="Búsqueda de plantillas">
+      <div class="cb-toolbar__group">
+        <label for="inp-tpl-search" style="font-weight:600;font-size:13px;">Buscar plantilla:</label>
+        <input type="search" id="inp-tpl-search" class="cb-input" placeholder="Comité, kick-off, licitación, semanal..." style="min-width:260px;">
+        <select id="sel-tpl-category" class="cb-select">
+          <option value="all">Todas las categorías</option>
+          <option value="Gobernanza">Gobernanza y Cartera</option>
+          <option value="Ejecución">Ejecución de Proyectos</option>
+          <option value="Abastecimiento">Abastecimiento y Licitaciones</option>
+          <option value="Personalizada">Mis Plantillas Personalizadas</option>
+        </select>
+      </div>
+      <div style="font-size:13px;color:var(--cb-text-muted);" id="tpl-summary-count"></div>
+    </section>
+
+    <section id="templates-viewport" class="cb-portfolio-list" aria-live="polite">
+      <div class="cb-skeleton"></div>
+      <div class="cb-skeleton"></div>
+    </section>
+  </main>
+
+  <!-- Modal 1: Instanciar Reunión Real en OpenProject desde Plantilla -->
+  <div class="cb-modal-backdrop" id="modal-use-template" hidden>
+    <div class="cb-modal" role="dialog" aria-modal="true" aria-labelledby="modal-use-title">
+      <div class="cb-modal__header">
+        <h2 class="cb-modal__title" id="modal-use-title">Crear Reunión desde Plantilla</h2>
+        <button type="button" class="cb-btn cb-btn--sm" id="btn-close-use-modal">Cerrar</button>
+      </div>
+      <form id="form-use-template">
+        <input type="hidden" id="use-tpl-id">
+        <div class="cb-form-grid">
+          <div class="cb-field cb-field--full">
+            <label for="use-project">Proyecto donde se registrará la reunión *</label>
+            <select id="use-project" class="cb-select" required></select>
+          </div>
+          <div class="cb-field cb-field--full">
+            <label for="use-title">Título de la Reunión *</label>
+            <input type="text" id="use-title" class="cb-input" required maxlength="200">
+          </div>
+          <div class="cb-field">
+            <label for="use-date">Fecha *</label>
+            <input type="date" id="use-date" class="cb-input" required>
+          </div>
+          <div class="cb-field">
+            <label for="use-time">Hora de Inicio *</label>
+            <input type="time" id="use-time" class="cb-input" value="10:00" required>
+          </div>
+          <div class="cb-field cb-field--full">
+            <label for="use-location">Sala o Enlace Videoconferencia (Teams / Meet / Zoom)</label>
+            <input type="text" id="use-location" class="cb-input" placeholder="Ej. Sala Consejo CENABAST / Enlace Microsoft Teams">
+          </div>
+          <div class="cb-field cb-field--full">
+            <label>Puntos de tabla que se cargarán automáticamente</label>
+            <div id="use-agenda-preview" style="padding:10px;border:1px solid var(--cb-border);border-radius:6px;background:var(--cb-surface);font-size:13px;"></div>
+          </div>
+        </div>
+        <div class="cb-modal__footer">
+          <span style="font-size:12px;color:var(--cb-text-muted);">Creará la reunión dinámica y su agenda en OpenProject</span>
+          <div class="cb-actions">
+            <button type="button" class="cb-btn" id="btn-cancel-use-modal">Cancelar</button>
+            <button type="submit" class="cb-btn cb-btn--primary" id="btn-submit-use">Crear e Ir a la Reunión &rarr;</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 2: Crear o Editar Plantilla de Reunión -->
+  <div class="cb-modal-backdrop" id="modal-edit-template" hidden>
+    <div class="cb-modal" role="dialog" aria-modal="true" aria-labelledby="modal-edit-tpl-title" style="max-width:640px;">
+      <div class="cb-modal__header">
+        <h2 class="cb-modal__title" id="modal-edit-tpl-title">Nueva Plantilla de Reunión</h2>
+        <button type="button" class="cb-btn cb-btn--sm" id="btn-close-edit-tpl">Cerrar</button>
+      </div>
+      <form id="form-edit-template">
+        <input type="hidden" id="edit-tpl-id">
+        <div class="cb-form-grid">
+          <div class="cb-field">
+            <label for="edit-tpl-name">Nombre de la Plantilla *</label>
+            <input type="text" id="edit-tpl-name" class="cb-input" required maxlength="140" placeholder="Ej. Comité Mensual de Contratos">
+          </div>
+          <div class="cb-field">
+            <label for="edit-tpl-cat">Categoría</label>
+            <select id="edit-tpl-cat" class="cb-select">
+              <option value="Personalizada">Personalizada</option>
+              <option value="Gobernanza">Gobernanza y Cartera</option>
+              <option value="Ejecución">Ejecución de Proyectos</option>
+              <option value="Abastecimiento">Abastecimiento y Licitaciones</option>
+            </select>
+          </div>
+          <div class="cb-field cb-field--full">
+            <label for="edit-tpl-desc">Propósito de la Reunión</label>
+            <input type="text" id="edit-tpl-desc" class="cb-input" maxlength="240" placeholder="Objetivo institucional de esta pauta de reunión...">
+          </div>
+          <div class="cb-field cb-field--full">
+            <label for="edit-tpl-location">Ubicación / Modalidad sugerida</label>
+            <input type="text" id="edit-tpl-location" class="cb-input" placeholder="Ej. Microsoft Teams / Sala CENABAST">
+          </div>
+          <div class="cb-field cb-field--full">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+              <label>Estructura de Puntos de Tabla (Agenda) *</label>
+              <button type="button" class="cb-btn cb-btn--sm" id="btn-add-agenda-row">+ Agregar punto</button>
+            </div>
+            <div id="edit-agenda-rows" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+        </div>
+        <div class="cb-modal__footer">
+          <span></span>
+          <div class="cb-actions">
+            <button type="button" class="cb-btn" id="btn-cancel-edit-tpl">Cancelar</button>
+            <button type="submit" class="cb-btn cb-btn--primary">Guardar Plantilla</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/cenabast-branding/modulos/cenabast-api.js"></script>
+  <script src="/cenabast-branding/modulos/plantillas-reuniones.js"></script>
+</body>
+</html>

@@ -317,9 +317,131 @@
     }, 4200);
   }
 
+  function fetchWatchers(wpId) {
+    return request("/work_packages/" + encodeURIComponent(wpId) + "/watchers")
+      .then(extractElements)
+      .catch(function () { return []; });
+  }
+
+  function addWatcher(wpId, projectId, userHref) {
+    var doAdd = function () {
+      return request("/work_packages/" + encodeURIComponent(wpId) + "/watchers", {
+        method: "POST",
+        body: { user: { href: userHref } }
+      });
+    };
+    return ensureProjectMember(projectId, userHref).then(doAdd);
+  }
+
+  function removeWatcher(wpId, userId) {
+    return request("/work_packages/" + encodeURIComponent(wpId) + "/watchers/" + encodeURIComponent(userId), {
+      method: "DELETE"
+    });
+  }
+
+  function addWorkPackageComment(wpId, commentText) {
+    if (!commentText) return Promise.resolve(null);
+    return request("/work_packages/" + encodeURIComponent(wpId) + "/activities", {
+      method: "POST",
+      body: { comment: { raw: commentText } }
+    }).catch(function () { return null; });
+  }
+
+  function fetchShareableUsers(projectId) {
+    return request("/users?pageSize=200")
+      .then(extractElements)
+      .catch(function () {
+        if (projectId) {
+          return request("/projects/" + encodeURIComponent(projectId) + "/available_assignees?pageSize=200")
+            .then(extractElements)
+            .catch(function () { return []; });
+        }
+        return request("/memberships?pageSize=200").then(function (col) {
+          var seen = {};
+          return extractElements(col).map(function (m) {
+            var p = m._links && m._links.principal;
+            if (!p || !p.href || seen[p.href]) return null;
+            seen[p.href] = true;
+            return { id: idFromHref(p.href), name: p.title, _links: { self: { href: p.href } } };
+          }).filter(Boolean);
+        }).catch(function () { return []; });
+      });
+  }
+
+  function fetchRailsCsrfToken() {
+    return fetch("/meetings", {
+      method: "GET",
+      credentials: "same-origin",
+      headers: { "Accept": "text/html" }
+    }).then(function (r) { return r.text(); }).then(function (html) {
+      var m = /name="csrf-token"\s+content="([^"]+)"/.exec(html) ||
+              /content="([^"]+)"\s+name="csrf-token"/.exec(html);
+      if (!m) throw new Error("No se pudo obtener el token CSRF de sesión.");
+      return m[1];
+    });
+  }
+
+  function instantiateMeetingFromTemplate(opts) {
+    var projectIdentifier = opts.projectIdentifier;
+    return fetchRailsCsrfToken().then(function (csrfToken) {
+      var form = new URLSearchParams();
+      form.set("authenticity_token", csrfToken);
+      form.set("meeting[title]", opts.title);
+      form.set("meeting[location]", opts.location || "");
+      form.set("meeting[start_date]", opts.startDate);
+      form.set("meeting[start_time_hour]", opts.startTime || "10:00");
+      form.set("meeting[duration]", String(opts.durationHours || 1));
+      form.set("meeting[notify]", "0");
+
+      return fetch("/projects/" + encodeURIComponent(projectIdentifier) + "/meetings", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+          "Accept": "text/html"
+        },
+        body: form.toString(),
+        redirect: "follow"
+      }).then(function (resp) {
+        var urlMatch = /\/meetings\/(\d+)/.exec(resp.url || "");
+        if (!urlMatch) {
+          throw new Error("No se pudo crear la reunión en el proyecto seleccionado (verifique permisos en Reuniones).");
+        }
+        var meetingId = urlMatch[1];
+        var meetingUrl = "/projects/" + encodeURIComponent(projectIdentifier) + "/meetings/" + meetingId;
+        var items = Array.isArray(opts.agendaItems) ? opts.agendaItems : [];
+
+        var chain = Promise.resolve();
+        items.forEach(function (item) {
+          chain = chain.then(function () {
+            var itemForm = new URLSearchParams();
+            itemForm.set("authenticity_token", csrfToken);
+            itemForm.set("meeting_agenda_item[title]", item.title);
+            itemForm.set("meeting_agenda_item[duration_in_minutes]", String(item.durationMinutes || 15));
+            itemForm.set("meeting_agenda_item[notes]", item.notes || "");
+            return fetch(meetingUrl + "/agenda_items", {
+              method: "POST",
+              credentials: "same-origin",
+              headers: {
+                "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+                "Accept": "text/vnd.turbo-stream.html, text/html"
+              },
+              body: itemForm.toString()
+            });
+          });
+        });
+
+        return chain.then(function () {
+          return { id: meetingId, url: meetingUrl };
+        });
+      });
+    });
+  }
+
   global.CenabastAPI = {
     request: request,
     idFromHref: idFromHref,
+    ensureProjectMember: ensureProjectMember,
     fetchCurrentUser: fetchCurrentUser,
     fetchAllProjects: fetchAllProjects,
     createProject: createProject,
@@ -328,6 +450,12 @@
     fetchCatalogs: fetchCatalogs,
     createWorkPackage: createWorkPackage,
     updateWorkPackage: updateWorkPackage,
+    fetchWatchers: fetchWatchers,
+    addWatcher: addWatcher,
+    removeWatcher: removeWatcher,
+    addWorkPackageComment: addWorkPackageComment,
+    fetchShareableUsers: fetchShareableUsers,
+    instantiateMeetingFromTemplate: instantiateMeetingFromTemplate,
     parseLocalDate: parseLocalDate,
     formatISODate: formatISODate,
     addDays: addDays,

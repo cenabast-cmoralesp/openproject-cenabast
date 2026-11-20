@@ -1,8 +1,7 @@
 /**
  * =============================================================================
- * CENABAST - Mejoras Dinámicas de Identidad Institucional y Enrutamiento Clean-Room
- * Conecta los módulos propios de Carteras y Planificador de Equipos (sobre /api/v3)
- * en la navegación superior y menús de OpenProject respetando CSP y permisos.
+ * CENABAST - Identidad Institucional, Eliminación de Ruido Comercial y
+ * Enrutamiento Clean-Room hacia todos los Módulos Estratégicos CENABAST
  * =============================================================================
  */
 (function () {
@@ -13,8 +12,11 @@
   var LOGIN_LOGO_SRC = "/cenabast-branding/assets/logo-cenabast-login.png";
   var FAVICON_HREF = "/cenabast-branding/assets/favicon.ico";
   var APPLE_ICON_HREF = "/cenabast-branding/assets/apple-touch-icon.png";
+
   var CARTERAS_URL = "/cenabast-branding/modulos/carteras.html";
   var PLANIFICADOR_URL = "/cenabast-branding/modulos/planificador.html";
+  var COMPARTIDOS_URL = "/cenabast-branding/modulos/compartidos.html";
+  var PLANTILLAS_REUNIONES_URL = "/cenabast-branding/modulos/plantillas-reuniones.html";
 
   function isUserLoggedIn() {
     var meta = document.querySelector('meta[name="current_user"]');
@@ -30,9 +32,14 @@
     return m ? decodeURIComponent(m[1]) : "";
   }
 
-  function getPlannerHrefForContext(explicitSlug) {
-    var slug = explicitSlug || getCurrentProjectSlug();
-    return slug ? (PLANIFICADOR_URL + "?project=" + encodeURIComponent(slug)) : PLANIFICADOR_URL;
+  function buildModuleUrl(baseUrl, paramsObj) {
+    var qs = [];
+    Object.keys(paramsObj || {}).forEach(function (k) {
+      if (paramsObj[k]) {
+        qs.push(encodeURIComponent(k) + "=" + encodeURIComponent(paramsObj[k]));
+      }
+    });
+    return qs.length > 0 ? (baseUrl + "?" + qs.join("&")) : baseUrl;
   }
 
   function syncFavicons() {
@@ -66,11 +73,19 @@
     var headerStart = document.querySelector(".op-app-header--start");
     if (!headerStart) return;
 
+    var slug = getCurrentProjectSlug();
+    var plannerHref = buildModuleUrl(PLANIFICADOR_URL, { project: slug });
+    var sharedHref = buildModuleUrl(COMPARTIDOS_URL, { project: slug });
+    var meetingsTplHref = buildModuleUrl(PLANTILLAS_REUNIONES_URL, { project: slug });
+
     var existing = document.getElementById("cenabast-header-shortcuts");
-    var plannerHref = getPlannerHrefForContext();
     if (existing) {
-      var plLink = existing.querySelector('[data-shortcut="planner"]');
-      if (plLink) plLink.setAttribute("href", plannerHref);
+      var pl = existing.querySelector('[data-shortcut="planner"]');
+      var sh = existing.querySelector('[data-shortcut="shared"]');
+      var mt = existing.querySelector('[data-shortcut="meetings-tpl"]');
+      if (pl) pl.setAttribute("href", plannerHref);
+      if (sh) sh.setAttribute("href", sharedHref);
+      if (mt) mt.setAttribute("href", meetingsTplHref);
       return;
     }
 
@@ -78,74 +93,144 @@
     navBox.id = "cenabast-header-shortcuts";
     navBox.className = "cenabast-header-shortcuts";
 
-    var carterasBtn = document.createElement("a");
-    carterasBtn.className = "cenabast-header-shortcut";
-    carterasBtn.href = CARTERAS_URL;
-    carterasBtn.setAttribute("data-turbo", "false");
-    carterasBtn.textContent = "Carteras";
+    var items = [
+      { label: "Carteras", href: CARTERAS_URL, key: "portfolios" },
+      { label: "Planificador", href: plannerHref, key: "planner" },
+      { label: "Compartidos", href: sharedHref, key: "shared" },
+      { label: "Plantillas Reunión", href: meetingsTplHref, key: "meetings-tpl" }
+    ];
 
-    var plannerBtn = document.createElement("a");
-    plannerBtn.className = "cenabast-header-shortcut";
-    plannerBtn.href = plannerHref;
-    plannerBtn.setAttribute("data-shortcut", "planner");
-    plannerBtn.setAttribute("data-turbo", "false");
-    plannerBtn.textContent = "Planificador de Equipos";
+    items.forEach(function (it) {
+      var a = document.createElement("a");
+      a.className = "cenabast-header-shortcut";
+      a.href = it.href;
+      a.setAttribute("data-shortcut", it.key);
+      a.setAttribute("data-turbo", "false");
+      a.textContent = it.label;
+      navBox.appendChild(a);
+    });
 
-    navBox.appendChild(carterasBtn);
-    navBox.appendChild(plannerBtn);
     headerStart.appendChild(navBox);
   }
 
+  function mapTargetHref(rawHref) {
+    if (!rawHref) return null;
+
+    // 1. Carteras y creación de Carteras/Programas desde /projects
+    if (rawHref === "/portfolios" || rawHref.indexOf("/portfolios?") === 0) {
+      return CARTERAS_URL;
+    }
+    if (rawHref === "/portfolios/new" || rawHref === "/programs/new") {
+      return CARTERAS_URL + "?new=1";
+    }
+
+    // 2. Planificador de Equipos
+    if (rawHref.indexOf("/team_planners") !== -1) {
+      var tpMatch = /\/projects\/([^/?#]+)\/team_planners/.exec(rawHref);
+      var tpProj = tpMatch ? decodeURIComponent(tpMatch[1]) : getCurrentProjectSlug();
+      return buildModuleUrl(PLANIFICADOR_URL, { project: tpProj });
+    }
+
+    // 3. Gestión de Recursos y Capacidad
+    if (rawHref.indexOf("/resource_planners") !== -1) {
+      var rpMatch = /\/projects\/([^/?#]+)\/resource_planners/.exec(rawHref);
+      var rpProj = rpMatch ? decodeURIComponent(rpMatch[1]) : getCurrentProjectSlug();
+      return buildModuleUrl(PLANIFICADOR_URL, { project: rpProj, mode: "resources" });
+    }
+
+    // 4. Paquetes de Trabajo: "Compartido con usuarios", "Compartido conmigo" y Notificaciones "Compartido"
+    if (rawHref.indexOf("/share_upsell") !== -1) {
+      var shMatch = /\/projects\/([^/?#]+)\/work_packages\/share_upsell/.exec(rawHref);
+      var shProj = shMatch ? decodeURIComponent(shMatch[1]) : getCurrentProjectSlug();
+      var mode = rawHref.indexOf("shared_with_me") !== -1 || rawHref.indexOf("/notifications/") !== -1
+        ? "shared_with_me"
+        : "shared_with_users";
+      return buildModuleUrl(COMPARTIDOS_URL, { mode: mode, project: shProj });
+    }
+
+    // 5. Reuniones: "Plantillas" (/meetings/templates y /projects/:slug/meetings/templates)
+    if (rawHref === "/meetings/templates" || rawHref.indexOf("/meetings/templates?") === 0 || /\/projects\/[^/?#]+\/meetings\/templates/.test(rawHref)) {
+      var mtMatch = /\/projects\/([^/?#]+)\/meetings\/templates/.exec(rawHref);
+      var mtProj = mtMatch ? decodeURIComponent(mtMatch[1]) : getCurrentProjectSlug();
+      return buildModuleUrl(PLANTILLAS_REUNIONES_URL, { project: mtProj });
+    }
+
+    return null;
+  }
+
+  function scrubEnterpriseIconsAndBanners(scope) {
+    var root = scope && scope.querySelectorAll ? scope : document;
+
+    // Eliminar íconos de planes Enterprise en menús, submenús y cabeceras
+    var badges = root.querySelectorAll(
+      "svg.octicon-op-enterprise-addons, .octicon-op-enterprise-addons, .upsell-colored, .op-enterprise-banner"
+    );
+    for (var i = 0; i < badges.length; i++) {
+      badges[i].style.display = "none";
+    }
+
+    // Eliminar bloque promocional comercial de la pantalla de inicio si aparece
+    var homeBlocks = root.querySelectorAll(".widget-box");
+    for (var k = 0; k < homeBlocks.length; k++) {
+      if (homeBlocks[k].querySelector('a[href*="openproject.org/enterprise"], .upsale-notification')) {
+        homeBlocks[k].style.display = "none";
+      }
+    }
+  }
+
   function wireStrategicMenuLinks(rootNode) {
-    var scope = rootNode || document;
-    if (!scope.querySelectorAll) return;
+    var scope = rootNode && rootNode.querySelectorAll ? rootNode : document;
+    scrubEnterpriseIconsAndBanners(scope);
 
     var anchors = scope.querySelectorAll("a[href]");
     for (var i = 0; i < anchors.length; i++) {
       var a = anchors[i];
       var href = a.getAttribute("href") || "";
-
-      if (href === "/portfolios" || href.indexOf("/portfolios?") === 0) {
-        a.setAttribute("href", CARTERAS_URL);
+      var mapped = mapTargetHref(href);
+      if (mapped) {
+        a.setAttribute("href", mapped);
         a.setAttribute("data-turbo", "false");
-        hideUpsellBadgeInside(a);
-      } else if (href.indexOf("/team_planners") !== -1) {
-        var projMatch = /\/projects\/([^/?#]+)\/team_planners/.exec(href);
-        var targetUrl = getPlannerHrefForContext(projMatch ? decodeURIComponent(projMatch[1]) : "");
-        a.setAttribute("href", targetUrl);
-        a.setAttribute("data-turbo", "false");
-        hideUpsellBadgeInside(a);
+        a.removeAttribute("data-turbo-stream");
       }
     }
-  }
 
-  function hideUpsellBadgeInside(anchor) {
-    var icons = anchor.querySelectorAll('[class*="enterprise"], svg.octicon-Dependabot, .octicon-sparkle-fill');
-    for (var i = 0; i < icons.length; i++) {
-      icons[i].style.display = "none";
+    // Conectar botón "Compartir" dentro de la ficha de un paquete (/work_packages/:id)
+    var shareBtns = scope.querySelectorAll('[data-test-selector="op-share-wp-button"], button[aria-label*="Compartir"], a[aria-label*="Compartir"]');
+    for (var s = 0; s < shareBtns.length; s++) {
+      var btn = shareBtns[s];
+      if (btn.getAttribute("data-cenabast-share-wired") === "true") continue;
+      btn.setAttribute("data-cenabast-share-wired", "true");
+      btn.addEventListener("click", function (ev) {
+        var wpMatch = /\/work_packages\/(\d+)/.exec(window.location.pathname) ||
+                      /details\/(\d+)/.exec(window.location.pathname);
+        if (wpMatch) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          window.location.href = COMPARTIDOS_URL + "?wp=" + wpMatch[1];
+        }
+      }, true);
     }
   }
 
-  function redirectIfBlockedUpsellRoute() {
-    var path = window.location.pathname || "";
-    var isPortfoliosRoute = path === "/portfolios" || path.indexOf("/portfolios/") === 0;
-    var isTeamPlannerRoute = path.indexOf("/team_planners") !== -1;
+  function redirectIfBlockedRoute() {
+    var fullPath = (window.location.pathname || "") + (window.location.search || "");
+    var mapped = mapTargetHref(fullPath);
+    if (!mapped) return;
 
-    if (!isPortfoliosRoute && !isTeamPlannerRoute) return;
+    var isDirectUpsellRoute =
+      fullPath.indexOf("/share_upsell") !== -1 ||
+      fullPath.indexOf("/meetings/templates") !== -1 ||
+      fullPath === "/portfolios/new" ||
+      fullPath === "/programs/new";
 
-    var hasUpsellGuard = Boolean(
+    var hasUpsellBanner = Boolean(
       document.querySelector('video[src*="enterprise/"]') ||
-      document.querySelector('[class*="enterprise-banner"]') ||
-      document.querySelector('[data-test-selector*="enterprise"]') ||
+      document.querySelector(".op-enterprise-banner") ||
       document.querySelector('a[href*="/admin/enterprise_tokens"]')
     );
 
-    if (hasUpsellGuard) {
-      if (isPortfoliosRoute) {
-        window.location.replace(CARTERAS_URL);
-      } else {
-        window.location.replace(getPlannerHrefForContext());
-      }
+    if (isDirectUpsellRoute || hasUpsellBanner) {
+      window.location.replace(mapped);
     }
   }
 
@@ -192,7 +277,7 @@
   }
 
   function applyCenabastBranding() {
-    redirectIfBlockedUpsellRoute();
+    redirectIfBlockedRoute();
     syncFavicons();
     enhanceHeaderLogoAndShortcuts();
     wireStrategicMenuLinks(document);
