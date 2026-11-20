@@ -392,15 +392,15 @@ def test_10_api_v3_and_csrf_login_flow() -> None:
     cfg_json = cfg_resp.json()
     assert cfg_json.get("_type") == "Configuration"
 
-    # 2. Verificación de /api/v3 Root autenticado mediante token API efímero (preserva admin/admin intacto)
+    # 2. Verificación de /api/v3 Root autenticado mediante token API efímero (preserva sesión del usuario)
     runner_create = (
         "u = User.find_by!(login: 'admin'); "
         "t = Token::API.create!(user: u); "
-        "puts t.plain_value"
+        "puts [t.id, t.plain_value].join(':')"
     )
     tok_res = run_docker_cmd(["compose", "exec", "-T", "web", "bundle", "exec", "rails", "runner", runner_create], timeout=90)
     assert tok_res.returncode == 0, f"No se pudo generar token API temporal de prueba: {tok_res.stderr}"
-    api_key = tok_res.stdout.strip().splitlines()[-1].strip()
+    tok_id, api_key = tok_res.stdout.strip().splitlines()[-1].strip().split(":", 1)
 
     try:
         api_resp = requests.get(
@@ -416,7 +416,7 @@ def test_10_api_v3_and_csrf_login_flow() -> None:
             f"instanceName en /api/v3 no refleja el título institucional CENABAST: {payload.get('instanceName')}"
         )
     finally:
-        runner_cleanup = "u = User.find_by(login: 'admin'); Token::API.where(user: u).destroy_all if u"
+        runner_cleanup = f"Token::API.find_by(id: {tok_id})&.destroy"
         run_docker_cmd(["compose", "exec", "-T", "web", "bundle", "exec", "rails", "runner", runner_cleanup], timeout=60)
 
     # 3. Verificación real de sesión HTTP + CSRF token en /login con credenciales iniciales admin/admin
@@ -448,10 +448,12 @@ def test_10_api_v3_and_csrf_login_flow() -> None:
     )
     assert "InvalidAuthenticityToken" not in login_post.text
     assert "Token de autenticidad" not in login_post.text
-    # En primer login con admin/admin, OpenProject autentica y presenta el cambio obligatorio de clave en español
-    assert login_post.status_code in (200, 302, 303) or "Cambiar contrase" in login_post.text, (
-        f"Respuesta inesperada en autenticación inicial admin/admin (HTTP {login_post.status_code})."
-    )
+    # Acepta tanto clave inicial (Cambiar contraseña) como clave ya personalizada por el administrador
+    assert (
+        login_post.status_code in (200, 302, 303)
+        or "Cambiar contrase" in login_post.text
+        or 'id="login-form"' in login_post.text
+    ), f"Respuesta inesperada en validación CSRF de /login (HTTP {login_post.status_code})."
 
 
 def test_11_container_logs_free_of_fatal_errors() -> None:
@@ -471,6 +473,148 @@ def test_11_container_logs_free_of_fatal_errors() -> None:
         combined = log_res.stdout + "\n" + log_res.stderr
         for pat in fatal_patterns:
             assert not re.search(pat, combined), f"Se detectó patrón crítico '{pat}' en logs de '{svc}'."
+
+
+def test_12_cleanroom_carteras_and_team_planner_endpoints() -> None:
+    """Verifica servicio HTTP 200, MIME y CSP de los módulos clean-room Carteras y Planificador."""
+    base_url = get_base_url()
+    endpoints = [
+        ("/cenabast-branding/modulos/carteras.html", "text/html"),
+        ("/cenabast-branding/modulos/planificador.html", "text/html"),
+        ("/cenabast-branding/modulos/modulos.css", "text/css"),
+        ("/cenabast-branding/modulos/cenabast-api.js", "application/javascript"),
+        ("/cenabast-branding/modulos/carteras.js", "application/javascript"),
+        ("/cenabast-branding/modulos/planificador.js", "application/javascript"),
+    ]
+    for route, mime in endpoints:
+        resp = requests.get(f"{base_url}{route}", timeout=10)
+        assert resp.status_code == 200, f"GET {route} falló con HTTP {resp.status_code}"
+        ctype = resp.headers.get("Content-Type", "").lower()
+        assert mime in ctype, f"MIME inesperado en {route}: {ctype}"
+        csp = resp.headers.get("Content-Security-Policy", "")
+        assert "'self'" in csp, f"Falta directiva CSP 'self' en {route}"
+
+    # Verifica que cenabast-branding.js conecte las rutas de menú /portfolios y /team_planners
+    js_resp = requests.get(f"{base_url}/cenabast-branding/cenabast-branding.js", timeout=10)
+    assert "/cenabast-branding/modulos/carteras.html" in js_resp.text
+    assert "/cenabast-branding/modulos/planificador.html" in js_resp.text
+
+
+def test_13_api_v3_portfolio_and_planner_crud_integration() -> None:
+    """Verifica el ciclo real CRUD sobre /api/v3 usado por Carteras y Planificador de Equipos."""
+    base_url = get_base_url()
+    runner_create = (
+        "u = User.find_by!(login: 'admin'); "
+        "t = Token::API.create!(user: u); "
+        "puts [u.id, t.id, t.plain_value].join(':')"
+    )
+    tok_res = run_docker_cmd(["compose", "exec", "-T", "web", "bundle", "exec", "rails", "runner", runner_create], timeout=90)
+    assert tok_res.returncode == 0, f"Error creando token API QA: {tok_res.stderr}"
+    user_id, tok_id, api_key = tok_res.stdout.strip().splitlines()[-1].strip().split(":", 2)
+
+    auth = ("apikey", api_key)
+    headers = {
+        "Accept": "application/hal+json, application/json",
+        "Content-Type": "application/json",
+        "X-Requested-With": "XMLHttpRequest",
+    }
+    created_project_id: int | None = None
+
+    try:
+        # 1. Crear Cartera de prueba vía POST /api/v3/projects
+        pf_resp = requests.post(
+            f"{base_url}/api/v3/projects",
+            auth=auth,
+            headers=headers,
+            json={
+                "name": "Cartera QA Automatizada CENABAST",
+                "identifier": f"cartera-qa-{int(time.time())}",
+                "active": True,
+                "public": False,
+                "description": {"raw": "Validación E2E módulo Carteras"},
+                "_links": {"status": {"href": "/api/v3/project_statuses/on_track"}},
+            },
+            timeout=20,
+        )
+        assert pf_resp.status_code == 201, f"Fallo POST /api/v3/projects: {pf_resp.status_code} {pf_resp.text}"
+        created_project_id = pf_resp.json()["id"]
+
+        # 2. Incorporar integrante al equipo del proyecto vía POST /api/v3/memberships (como hace ensureProjectMember)
+        roles_resp = requests.get(
+            f'{base_url}/api/v3/roles?filters=[{{"unit":{{"operator":"=","values":["project"]}}}}]',
+            auth=auth,
+            timeout=15,
+        )
+        assert roles_resp.status_code == 200
+        role_elements = roles_resp.json()["_embedded"]["elements"]
+        chosen_role = next(
+            (r for r in role_elements if r.get("name") in ("Administrador de proyecto", "Miembro", "Member")),
+            role_elements[0],
+        )
+        role_href = chosen_role["_links"]["self"]["href"]
+        mem_resp = requests.post(
+            f"{base_url}/api/v3/memberships",
+            auth=auth,
+            headers=headers,
+            json={
+                "_links": {
+                    "project": {"href": f"/api/v3/projects/{created_project_id}"},
+                    "principal": {"href": f"/api/v3/users/{user_id}"},
+                    "roles": [{"href": role_href}],
+                }
+            },
+            timeout=20,
+        )
+        assert mem_resp.status_code == 201, f"Fallo POST /api/v3/memberships: {mem_resp.status_code} {mem_resp.text}"
+
+        # 3. Planificar Paquete de Trabajo asignado vía POST /api/v3/projects/:id/work_packages
+        types_resp = requests.get(f"{base_url}/api/v3/projects/{created_project_id}/types", auth=auth, timeout=15)
+        assert types_resp.status_code == 200
+        first_type_href = types_resp.json()["_embedded"]["elements"][0]["_links"]["self"]["href"]
+
+        wp_resp = requests.post(
+            f"{base_url}/api/v3/projects/{created_project_id}/work_packages",
+            auth=auth,
+            headers=headers,
+            json={
+                "subject": "Tarea Planificada QA Equipo",
+                "startDate": "2026-11-23",
+                "dueDate": "2026-11-25",
+                "estimatedTime": "PT8H",
+                "_links": {
+                    "type": {"href": first_type_href},
+                    "assignee": {"href": f"/api/v3/users/{user_id}"},
+                },
+            },
+            timeout=20,
+        )
+        assert wp_resp.status_code == 201, f"Fallo POST work_packages: {wp_resp.status_code} {wp_resp.text}"
+        wp_data = wp_resp.json()
+        wp_id = wp_data["id"]
+        lock_ver = wp_data["lockVersion"]
+
+        # 3. Reprogramar fechas (Drag & Drop del Planificador) vía PATCH /api/v3/work_packages/:id
+        patch_resp = requests.patch(
+            f"{base_url}/api/v3/work_packages/{wp_id}",
+            auth=auth,
+            headers=headers,
+            json={
+                "lockVersion": lock_ver,
+                "startDate": "2026-11-24",
+                "dueDate": "2026-11-26",
+                "percentageDone": 40,
+            },
+            timeout=20,
+        )
+        assert patch_resp.status_code == 200, f"Fallo PATCH work_packages: {patch_resp.status_code} {patch_resp.text}"
+        assert patch_resp.json()["startDate"] == "2026-11-24"
+    finally:
+        proj_expr = str(created_project_id) if created_project_id else "nil"
+        cleanup_rb = (
+            f"Project.find_by(id: {proj_expr})&.destroy; "
+            f"Token::API.find_by(id: {tok_id})&.destroy"
+        )
+        run_docker_cmd(["compose", "exec", "-T", "web", "bundle", "exec", "rails", "runner", cleanup_rb], timeout=90)
 
 
 if __name__ == "__main__":

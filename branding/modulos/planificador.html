@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Planificador de Equipos | CENABAST - Gestión de Proyectos</title>
+  <link rel="icon" type="image/x-icon" href="/cenabast-branding/assets/favicon.ico">
+  <link rel="apple-touch-icon" href="/cenabast-branding/assets/apple-touch-icon.png">
+  <link rel="stylesheet" type="text/css" href="/cenabast-branding/modulos/modulos.css">
+</head>
+<body>
+  <header class="cb-topbar" role="banner">
+    <div class="cb-topbar__left">
+      <a class="cb-brand-link" href="/" title="Volver al Inicio de OpenProject CENABAST">
+        <img class="cb-brand-link__desktop" src="/cenabast-branding/assets/logo-cenabast-header.png" alt="CENABAST - Gestión de Proyectos">
+        <img class="cb-brand-link__mobile" src="/cenabast-branding/assets/logo-cenabast-mobile.png" alt="CENABAST">
+      </a>
+      <nav class="cb-topnav" aria-label="Navegación estratégica CENABAST">
+        <a class="cb-topnav__link" href="/projects">Proyectos</a>
+        <a class="cb-topnav__link" href="/cenabast-branding/modulos/carteras.html">Carteras</a>
+        <a class="cb-topnav__link cb-topnav__link--active" href="/cenabast-branding/modulos/planificador.html" aria-current="page">Planificador de Equipos</a>
+        <a class="cb-topnav__link" href="/work_packages">Paquetes de Trabajo</a>
+      </nav>
+    </div>
+    <div class="cb-topbar__right">
+      <div class="cb-user-pill" id="cb-user-info">
+        <div class="cb-avatar" id="cb-user-avatar">CB</div>
+        <span id="cb-user-name">Cargando sesión...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="cb-container" id="main-content">
+    <section class="cb-page-header">
+      <div>
+        <h1 class="cb-page-title">Planificador de Equipos CENABAST</h1>
+        <p class="cb-page-subtitle">Distribución visual de capacidad, responsables y programación semanal/quincenal sincronizada en tiempo real con OpenProject.</p>
+      </div>
+      <div class="cb-actions">
+        <button type="button" class="cb-btn" id="btn-toggle-backlog">Backlog sin fecha (<span id="backlog-count">0</span>)</button>
+        <button type="button" class="cb-btn cb-btn--primary" id="btn-new-wp">+ Planificar Paquete</button>
+      </div>
+    </section>
+
+    <section class="cb-toolbar" aria-label="Controles del planificador">
+      <div class="cb-toolbar__group">
+        <label for="sel-project" style="font-weight:600;font-size:13px;">Alcance:</label>
+        <select id="sel-project" class="cb-select" style="min-width:230px;">
+          <option value="">Todos los proyectos activos</option>
+        </select>
+        <div class="cb-actions">
+          <button type="button" class="cb-btn cb-btn--sm" id="btn-prev-period" title="Periodo anterior">&larr; Anterior</button>
+          <button type="button" class="cb-btn cb-btn--sm" id="btn-today">Hoy</button>
+          <button type="button" class="cb-btn cb-btn--sm" id="btn-next-period" title="Periodo siguiente">Siguiente &rarr;</button>
+        </div>
+        <strong id="period-label" style="font-size:14px;color:var(--cb-text);margin-left:4px;"></strong>
+      </div>
+
+      <div class="cb-toolbar__group">
+        <div class="cb-segmented" role="group" aria-label="Escala de días">
+          <button type="button" class="cb-segmented__btn" data-days="5">5 Días (Lun-Vie)</button>
+          <button type="button" class="cb-segmented__btn cb-segmented__btn--active" data-days="7">1 Semana (7d)</button>
+          <button type="button" class="cb-segmented__btn" data-days="14">2 Semanas (14d)</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="cb-planner-layout cb-planner-layout--with-backlog" id="planner-layout">
+      <aside class="cb-backlog-panel" id="backlog-panel" aria-label="Paquetes pendientes de fechas">
+        <div class="cb-backlog-panel__header">
+          <strong style="font-size:13.5px;color:var(--cb-text);">Backlog sin planificar</strong>
+          <span class="cb-badge cb-badge--sky" id="backlog-badge">0</span>
+        </div>
+        <div style="padding:8px 12px;font-size:12px;color:var(--cb-text-muted);border-bottom:1px solid var(--cb-border);">
+          Arrastre una tarea hacia cualquier profesional y día del calendario, o haga clic para asignarla.
+        </div>
+        <div class="cb-backlog-panel__list" id="backlog-list"></div>
+      </aside>
+
+      <section class="cb-schedule-board" id="schedule-viewport" aria-live="polite">
+        <div style="padding:20px;">
+          <div class="cb-skeleton"></div>
+          <div class="cb-skeleton"></div>
+          <div class="cb-skeleton"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modal: Crear o Editar Paquete de Trabajo en el Planificador -->
+  <div class="cb-modal-backdrop" id="modal-wp" hidden>
+    <div class="cb-modal" role="dialog" aria-modal="true" aria-labelledby="modal-wp-title">
+      <div class="cb-modal__header">
+        <h2 class="cb-modal__title" id="modal-wp-title">Planificar Paquete de Trabajo</h2>
+        <button type="button" class="cb-btn cb-btn--sm" id="btn-close-wp-modal">Cerrar</button>
+      </div>
+      <form id="form-wp">
+        <input type="hidden" id="wp-id">
+        <input type="hidden" id="wp-lock-version">
+        <div class="cb-form-grid">
+          <div class="cb-field cb-field--full">
+            <label for="wp-subject">Asunto / Entregable *</label>
+            <input type="text" id="wp-subject" class="cb-input" required maxlength="255" placeholder="Ej. Validación técnica bases de licitación CENABAST">
+          </div>
+          <div class="cb-field" id="wp-project-field">
+            <label for="wp-project">Proyecto *</label>
+            <select id="wp-project" class="cb-select" required></select>
+          </div>
+          <div class="cb-field">
+            <label for="wp-type">Tipo</label>
+            <select id="wp-type" class="cb-select"></select>
+          </div>
+          <div class="cb-field">
+            <label for="wp-assignee">Profesional Asignado</label>
+            <select id="wp-assignee" class="cb-select"></select>
+          </div>
+          <div class="cb-field">
+            <label for="wp-status">Estado</label>
+            <select id="wp-status" class="cb-select"></select>
+          </div>
+          <div class="cb-field">
+            <label for="wp-start">Fecha Inicio *</label>
+            <input type="date" id="wp-start" class="cb-input" required>
+          </div>
+          <div class="cb-field" id="wp-due-field">
+            <label for="wp-due">Fecha Término *</label>
+            <input type="date" id="wp-due" class="cb-input" required>
+          </div>
+          <div class="cb-field">
+            <label for="wp-priority">Prioridad</label>
+            <select id="wp-priority" class="cb-select"></select>
+          </div>
+          <div class="cb-field">
+            <label for="wp-hours">Horas Estimadas (opcional)</label>
+            <input type="number" id="wp-hours" class="cb-input" min="0" max="1000" step="0.5" placeholder="Ej. 8">
+          </div>
+          <div class="cb-field cb-field--full">
+            <label for="wp-progress">Avance Físico (<span id="wp-progress-val">0</span>%)</label>
+            <input type="range" id="wp-progress" min="0" max="100" step="5" value="0">
+          </div>
+        </div>
+        <div class="cb-modal__footer">
+          <div>
+            <a id="wp-open-native" class="cb-btn cb-btn--sm" href="#" target="_blank" rel="noopener" hidden>Abrir ficha en OpenProject &nearr;</a>
+          </div>
+          <div class="cb-actions">
+            <button type="button" class="cb-btn" id="btn-cancel-wp-modal">Cancelar</button>
+            <button type="submit" class="cb-btn cb-btn--primary" id="btn-submit-wp">Guardar Planificación</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/cenabast-branding/modulos/cenabast-api.js"></script>
+  <script src="/cenabast-branding/modulos/planificador.js"></script>
+</body>
+</html>

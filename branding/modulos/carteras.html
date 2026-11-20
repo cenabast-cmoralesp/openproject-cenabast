@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gestión de Carteras | CENABAST - Gestión de Proyectos</title>
+  <link rel="icon" type="image/x-icon" href="/cenabast-branding/assets/favicon.ico">
+  <link rel="apple-touch-icon" href="/cenabast-branding/assets/apple-touch-icon.png">
+  <link rel="stylesheet" type="text/css" href="/cenabast-branding/modulos/modulos.css">
+</head>
+<body>
+  <header class="cb-topbar" role="banner">
+    <div class="cb-topbar__left">
+      <a class="cb-brand-link" href="/" title="Volver al Inicio de OpenProject CENABAST">
+        <img class="cb-brand-link__desktop" src="/cenabast-branding/assets/logo-cenabast-header.png" alt="CENABAST - Gestión de Proyectos">
+        <img class="cb-brand-link__mobile" src="/cenabast-branding/assets/logo-cenabast-mobile.png" alt="CENABAST">
+      </a>
+      <nav class="cb-topnav" aria-label="Navegación estratégica CENABAST">
+        <a class="cb-topnav__link" href="/projects">Proyectos</a>
+        <a class="cb-topnav__link cb-topnav__link--active" href="/cenabast-branding/modulos/carteras.html" aria-current="page">Carteras</a>
+        <a class="cb-topnav__link" href="/cenabast-branding/modulos/planificador.html">Planificador de Equipos</a>
+        <a class="cb-topnav__link" href="/work_packages">Paquetes de Trabajo</a>
+      </nav>
+    </div>
+    <div class="cb-topbar__right">
+      <div class="cb-user-pill" id="cb-user-info" title="Sesión activa en OpenProject">
+        <div class="cb-avatar" id="cb-user-avatar">CB</div>
+        <span id="cb-user-name">Cargando sesión...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="cb-container" id="main-content">
+    <section class="cb-page-header">
+      <div>
+        <h1 class="cb-page-title">Gestión de Carteras Estratégicas CENABAST</h1>
+        <p class="cb-page-subtitle">Consolidación ejecutiva de carteras, programas, avance físico, hitos y alertas sobre datos en vivo de OpenProject.</p>
+      </div>
+      <div class="cb-actions">
+        <button type="button" class="cb-btn" id="btn-refresh-portfolios">Actualizar datos</button>
+        <button type="button" class="cb-btn cb-btn--primary" id="btn-new-portfolio">+ Nueva Cartera / Proyecto</button>
+      </div>
+    </section>
+
+    <section class="cb-kpi-grid" aria-label="Indicadores ejecutivos de carteras">
+      <article class="cb-kpi-card">
+        <div class="cb-kpi-card__label">Carteras / Programas</div>
+        <div class="cb-kpi-card__value" id="kpi-portfolios-count">-</div>
+        <div class="cb-kpi-card__meta" id="kpi-portfolios-meta">Agrupadores estratégicos</div>
+      </article>
+      <article class="cb-kpi-card">
+        <div class="cb-kpi-card__label">Proyectos Activos</div>
+        <div class="cb-kpi-card__value" id="kpi-projects-count">-</div>
+        <div class="cb-kpi-card__meta" id="kpi-projects-meta">En ejecución institucional</div>
+      </article>
+      <article class="cb-kpi-card">
+        <div class="cb-kpi-card__label">Avance Consolidado</div>
+        <div class="cb-kpi-card__value" id="kpi-avg-progress">-</div>
+        <div class="cb-kpi-card__meta" id="kpi-wp-summary">Paquetes de trabajo totales</div>
+      </article>
+      <article class="cb-kpi-card" id="kpi-overdue-card">
+        <div class="cb-kpi-card__label">Paquetes Atrasados</div>
+        <div class="cb-kpi-card__value" id="kpi-overdue-count">-</div>
+        <div class="cb-kpi-card__meta" id="kpi-overdue-meta">Vencidos abiertos a la fecha</div>
+      </article>
+    </section>
+
+    <section class="cb-toolbar" aria-label="Filtros y modos de visualización">
+      <div class="cb-toolbar__group">
+        <label for="filter-search" style="font-weight:600;font-size:13px;">Buscar:</label>
+        <input type="search" id="filter-search" class="cb-input" placeholder="Cartera, proyecto o código..." style="min-width:240px;">
+        <label for="filter-status" style="font-weight:600;font-size:13px;">Salud:</label>
+        <select id="filter-status" class="cb-select">
+          <option value="all">Todos los estados</option>
+          <option value="on_track">En plazo</option>
+          <option value="at_risk">En riesgo</option>
+          <option value="off_track">Con retraso</option>
+          <option value="not_started">Sin iniciar / Sin definir</option>
+        </select>
+      </div>
+      <div class="cb-segmented" role="tablist" aria-label="Modo de vista de carteras">
+        <button type="button" class="cb-segmented__btn cb-segmented__btn--active" data-view="hierarchy" role="tab" aria-selected="true">Jerarquía de Carteras</button>
+        <button type="button" class="cb-segmented__btn" data-view="matrix" role="tab" aria-selected="false">Matriz Ejecutiva</button>
+        <button type="button" class="cb-segmented__btn" data-view="roadmap" role="tab" aria-selected="false">Roadmap Trimestral</button>
+      </div>
+    </section>
+
+    <section id="portfolios-viewport" aria-live="polite">
+      <div class="cb-skeleton"></div>
+      <div class="cb-skeleton"></div>
+      <div class="cb-skeleton"></div>
+    </section>
+  </main>
+
+  <!-- Modal: Crear Nueva Cartera o Subproyecto -->
+  <div class="cb-modal-backdrop" id="modal-portfolio" hidden>
+    <div class="cb-modal" role="dialog" aria-modal="true" aria-labelledby="modal-portfolio-title">
+      <div class="cb-modal__header">
+        <h2 class="cb-modal__title" id="modal-portfolio-title">Nueva Cartera Estratégica</h2>
+        <button type="button" class="cb-btn cb-btn--sm" id="btn-close-modal" aria-label="Cerrar ventana">Cerrar</button>
+      </div>
+      <form id="form-portfolio">
+        <div class="cb-form-grid">
+          <div class="cb-field cb-field--full">
+            <label for="pf-kind">Tipo de registro</label>
+            <select id="pf-kind" class="cb-select">
+              <option value="portfolio">Cartera Estratégica / Programa (Agrupa proyectos)</option>
+              <option value="subproject">Proyecto Asociado dentro de una Cartera</option>
+            </select>
+          </div>
+          <div class="cb-field cb-field--full" id="field-parent-wrap" hidden>
+            <label for="pf-parent">Cartera Padre</label>
+            <select id="pf-parent" class="cb-select"></select>
+          </div>
+          <div class="cb-field">
+            <label for="pf-name">Nombre *</label>
+            <input type="text" id="pf-name" class="cb-input" required maxlength="120" placeholder="Ej. Cartera Abastecimiento Hospitalario 2026">
+          </div>
+          <div class="cb-field">
+            <label for="pf-identifier">Código identificador *</label>
+            <input type="text" id="pf-identifier" class="cb-input" required maxlength="60" pattern="[a-z0-9\-_]+" placeholder="cartera-abastecimiento-2026">
+          </div>
+          <div class="cb-field cb-field--full">
+            <label for="pf-status">Estado Estratégico Inicial</label>
+            <select id="pf-status" class="cb-select">
+              <option value="on_track">En plazo (Verde)</option>
+              <option value="at_risk">En riesgo (Ámbar)</option>
+              <option value="off_track">Con retraso (Rojo)</option>
+              <option value="not_started">Sin iniciar</option>
+            </select>
+          </div>
+          <div class="cb-field cb-field--full">
+            <label for="pf-desc">Objetivo Estratégico / Descripción</label>
+            <textarea id="pf-desc" class="cb-textarea" placeholder="Lineamiento institucional, alcance o metas clave de la cartera..."></textarea>
+          </div>
+          <div class="cb-field cb-field--full" id="field-children-wrap">
+            <label>Vincular proyectos independientes existentes a esta Cartera (opcional)</label>
+            <div id="pf-children-checklist" style="max-height:130px;overflow-y:auto;border:1px solid var(--cb-border);border-radius:6px;padding:8px;background:var(--cb-surface);display:flex;flex-direction:column;gap:6px;"></div>
+          </div>
+        </div>
+        <div class="cb-modal__footer">
+          <span style="font-size:12px;color:var(--cb-text-muted);">Se guardará directamente en PostgreSQL de OpenProject</span>
+          <div class="cb-actions">
+            <button type="button" class="cb-btn" id="btn-cancel-modal">Cancelar</button>
+            <button type="submit" class="cb-btn cb-btn--primary" id="btn-submit-portfolio">Guardar Cartera</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/cenabast-branding/modulos/cenabast-api.js"></script>
+  <script src="/cenabast-branding/modulos/carteras.js"></script>
+</body>
+</html>

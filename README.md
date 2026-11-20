@@ -57,7 +57,8 @@ flowchart LR
 
 La plataforma entrega operatividad íntegra en todos los módulos del ecosistema oficial:
 
-- **Gestión de Portafolios y Proyectos**: Jerarquías multi-proyecto, fases de ciclo de vida, plantillas institucionales y reportes de estado.
+- **Gestión de Portafolios y Carteras Estratégicas CENABAST (`/cenabast-branding/modulos/carteras.html`)**: Módulo institucional *clean-room* integrado en la barra superior y menús de OpenProject, conectado en vivo a `/api/v3/projects` y `/api/v3/work_packages` (jerarquía de carteras y subproyectos, KPIs consolidados, matriz ejecutiva y roadmap trimestral sin caducidad ni requerimiento de licencia).
+- **Planificador de Equipos CENABAST (`/cenabast-branding/modulos/planificador.html`)**: Calendario visual semanal y quincenal (`Integrante × Día`) conectado en tiempo real a `/api/v3`, con soporte *Drag & Drop* de paquetes de trabajo, cajón de *Backlog sin fecha*, control de capacidad horaria (`40h/80h`) y creación/edición rápida.
 - **Paquetes de Trabajo (*Work Packages*)**: Gestión completa de tareas, hitos, entregables, riesgos, incidencias, relaciones de precedencia y campos personalizados.
 - **Diagramas de Gantt Interactivos**: Planificación temporal con ruta crítica, dependencias, líneas base comparativas y exportación.
 - **Tableros Ágiles (*Boards*) y *Backlogs* Scrum**: Tableros Kanban visuales, gestión de sprints, historias de usuario y estimación de esfuerzo.

@@ -1,0 +1,17 @@
+feature,area,priority,original,clone,notes
+Vista consolidada de carteras programas y subproyectos jerarquicos,carteras,must,yes,yes,Construida sobre /api/v3/projects y _links.parent
+Tarjetas KPI ejecutivas (total carteras proyectos avance ponderado y atrasos),carteras,must,yes,yes,Calculadas en tiempo real desde paquetes de trabajo
+Semaforo de salud estrategica de cartera y proyecto (En plazo En riesgo Con retraso),carteras,must,yes,yes,Sincronizado con _links.status de OpenProject
+Creacion en vivo de nuevas Carteras y Subproyectos desde modal,carteras,must,yes,yes,POST /api/v3/projects con identificador autogenerado
+Vinculacion en un clic de proyectos sueltos hacia una Cartera,carteras,should,yes,yes,PATCH /api/v3/projects/:id actualizando _links.parent
+Vista Roadmap trimestral de carteras y proyectos con barra de hoy,carteras,should,yes,yes,Escala temporal interactiva con fechas reales de paquetes
+Filtros instantaneos por busqueda texto y estado estrategico,carteras,must,yes,yes,Filtrado reactivo con estado vacio accesible
+Grilla semanal y quincenal de Planificador de Equipos por profesional,planificador,must,yes,yes,Escalas de 5 dias laborales 7 dias y 14 dias
+Barras horizontales multi-dia de paquetes de trabajo alineadas al calendario,planificador,must,yes,yes,Soporta startDate dueDate e hitos de fecha unica
+Drag and Drop de paquetes de trabajo entre profesionales y fechas,planificador,must,yes,yes,PATCH /api/v3/work_packages/:id preservando duracion y lockVersion
+Cajon lateral de Backlog sin fecha o sin asignar arrastrable al calendario,planificador,must,yes,yes,Permite planificar tareas pendientes en un movimiento
+Creacion directa de paquete de trabajo al hacer clic en celda Profesional x Dia,planificador,must,yes,yes,POST /api/v3/projects/:id/work_packages pre-rellenado
+Modal de edicion rapida de responsable fechas estado y porcentaje de avance,planificador,should,yes,yes,Actualizacion optimista segura con lockVersion
+Indicador de capacidad y alerta de sobrecarga horaria semanal por integrante,planificador,should,yes,yes,Suma estimatedTime semanal con semaforo visual CENABAST
+Selector de alcance por proyecto individual o vista transversal multi-proyecto,planificador,could,no,yes,Mejora sobre el original permitiendo ver carga transversal en CENABAST
+Integracion directa en barra superior y menu lateral de OpenProject,navegacion,must,yes,yes,Inyectada limpiamente desde cenabast-branding.js bajo CSP self

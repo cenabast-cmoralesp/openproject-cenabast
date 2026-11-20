@@ -469,7 +469,44 @@ textarea:focus-visible {
 }
 
 /* ==========================================================================
-   7. LIMPIEZA INSTITUCIONAL DE BANNERS COMERCIALES INTRUSIVOS
+   7. ACCESOS DIRECTOS A MÓDULOS ESTRATÉGICOS CENABAST EN BARRA SUPERIOR
+   ========================================================================== */
+.cenabast-header-shortcuts {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+}
+
+.cenabast-header-shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 6px;
+  background-color: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #FFFFFF !important;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none !important;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+
+.cenabast-header-shortcut:hover {
+  background-color: #026BB1 !important;
+  color: #FFFFFF !important;
+}
+
+@media (max-width: 960px) {
+  .cenabast-header-shortcuts {
+    display: none !important;
+  }
+}
+
+/* ==========================================================================
+   8. LIMPIEZA INSTITUCIONAL DE BANNERS COMERCIALES INTRUSIVOS
    (Preserva intactas todas las pantallas administrativas legítimas)
    ========================================================================== */
 .op-app-header .op-enterprise-upsell,

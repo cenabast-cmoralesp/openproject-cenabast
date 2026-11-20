@@ -1,7 +1,8 @@
 /**
  * =============================================================================
- * CENABAST - Mejoras Dinámicas de Identidad Institucional para OpenProject
- * Compatible con Hotwire Turbo / Angular SPA y estrictamente respetuoso de CSP.
+ * CENABAST - Mejoras Dinámicas de Identidad Institucional y Enrutamiento Clean-Room
+ * Conecta los módulos propios de Carteras y Planificador de Equipos (sobre /api/v3)
+ * en la navegación superior y menús de OpenProject respetando CSP y permisos.
  * =============================================================================
  */
 (function () {
@@ -12,6 +13,27 @@
   var LOGIN_LOGO_SRC = "/cenabast-branding/assets/logo-cenabast-login.png";
   var FAVICON_HREF = "/cenabast-branding/assets/favicon.ico";
   var APPLE_ICON_HREF = "/cenabast-branding/assets/apple-touch-icon.png";
+  var CARTERAS_URL = "/cenabast-branding/modulos/carteras.html";
+  var PLANIFICADOR_URL = "/cenabast-branding/modulos/planificador.html";
+
+  function isUserLoggedIn() {
+    var meta = document.querySelector('meta[name="current_user"]');
+    return Boolean(meta && meta.getAttribute("data-logged-in") === "true");
+  }
+
+  function getCurrentProjectSlug() {
+    var meta = document.querySelector('meta[name="current_project"]');
+    if (meta && meta.getAttribute("data-project-identifier")) {
+      return meta.getAttribute("data-project-identifier");
+    }
+    var m = /^\/projects\/([^/?#]+)/.exec(window.location.pathname);
+    return m ? decodeURIComponent(m[1]) : "";
+  }
+
+  function getPlannerHrefForContext(explicitSlug) {
+    var slug = explicitSlug || getCurrentProjectSlug();
+    return slug ? (PLANIFICADOR_URL + "?project=" + encodeURIComponent(slug)) : PLANIFICADOR_URL;
+  }
 
   function syncFavicons() {
     var icons = document.querySelectorAll('link[rel*="icon"]');
@@ -28,16 +50,102 @@
     }
   }
 
-  function enhanceHeaderLogo() {
+  function enhanceHeaderLogoAndShortcuts() {
     var links = document.querySelectorAll(".op-logo--link");
     for (var i = 0; i < links.length; i++) {
       var link = links[i];
-      if (link.getAttribute("data-cenabast-logo") === "true") {
-        continue;
+      if (link.getAttribute("data-cenabast-logo") !== "true") {
+        link.setAttribute("title", INSTITUTION_TITLE + " — Inicio");
+        link.setAttribute("aria-label", INSTITUTION_TITLE + " — Inicio");
+        link.setAttribute("data-cenabast-logo", "true");
       }
-      link.setAttribute("title", INSTITUTION_TITLE + " — Inicio");
-      link.setAttribute("aria-label", INSTITUTION_TITLE + " — Inicio");
-      link.setAttribute("data-cenabast-logo", "true");
+    }
+
+    if (!isUserLoggedIn()) return;
+
+    var headerStart = document.querySelector(".op-app-header--start");
+    if (!headerStart) return;
+
+    var existing = document.getElementById("cenabast-header-shortcuts");
+    var plannerHref = getPlannerHrefForContext();
+    if (existing) {
+      var plLink = existing.querySelector('[data-shortcut="planner"]');
+      if (plLink) plLink.setAttribute("href", plannerHref);
+      return;
+    }
+
+    var navBox = document.createElement("div");
+    navBox.id = "cenabast-header-shortcuts";
+    navBox.className = "cenabast-header-shortcuts";
+
+    var carterasBtn = document.createElement("a");
+    carterasBtn.className = "cenabast-header-shortcut";
+    carterasBtn.href = CARTERAS_URL;
+    carterasBtn.setAttribute("data-turbo", "false");
+    carterasBtn.textContent = "Carteras";
+
+    var plannerBtn = document.createElement("a");
+    plannerBtn.className = "cenabast-header-shortcut";
+    plannerBtn.href = plannerHref;
+    plannerBtn.setAttribute("data-shortcut", "planner");
+    plannerBtn.setAttribute("data-turbo", "false");
+    plannerBtn.textContent = "Planificador de Equipos";
+
+    navBox.appendChild(carterasBtn);
+    navBox.appendChild(plannerBtn);
+    headerStart.appendChild(navBox);
+  }
+
+  function wireStrategicMenuLinks(rootNode) {
+    var scope = rootNode || document;
+    if (!scope.querySelectorAll) return;
+
+    var anchors = scope.querySelectorAll("a[href]");
+    for (var i = 0; i < anchors.length; i++) {
+      var a = anchors[i];
+      var href = a.getAttribute("href") || "";
+
+      if (href === "/portfolios" || href.indexOf("/portfolios?") === 0) {
+        a.setAttribute("href", CARTERAS_URL);
+        a.setAttribute("data-turbo", "false");
+        hideUpsellBadgeInside(a);
+      } else if (href.indexOf("/team_planners") !== -1) {
+        var projMatch = /\/projects\/([^/?#]+)\/team_planners/.exec(href);
+        var targetUrl = getPlannerHrefForContext(projMatch ? decodeURIComponent(projMatch[1]) : "");
+        a.setAttribute("href", targetUrl);
+        a.setAttribute("data-turbo", "false");
+        hideUpsellBadgeInside(a);
+      }
+    }
+  }
+
+  function hideUpsellBadgeInside(anchor) {
+    var icons = anchor.querySelectorAll('[class*="enterprise"], svg.octicon-Dependabot, .octicon-sparkle-fill');
+    for (var i = 0; i < icons.length; i++) {
+      icons[i].style.display = "none";
+    }
+  }
+
+  function redirectIfBlockedUpsellRoute() {
+    var path = window.location.pathname || "";
+    var isPortfoliosRoute = path === "/portfolios" || path.indexOf("/portfolios/") === 0;
+    var isTeamPlannerRoute = path.indexOf("/team_planners") !== -1;
+
+    if (!isPortfoliosRoute && !isTeamPlannerRoute) return;
+
+    var hasUpsellGuard = Boolean(
+      document.querySelector('video[src*="enterprise/"]') ||
+      document.querySelector('[class*="enterprise-banner"]') ||
+      document.querySelector('[data-test-selector*="enterprise"]') ||
+      document.querySelector('a[href*="/admin/enterprise_tokens"]')
+    );
+
+    if (hasUpsellGuard) {
+      if (isPortfoliosRoute) {
+        window.location.replace(CARTERAS_URL);
+      } else {
+        window.location.replace(getPlannerHrefForContext());
+      }
     }
   }
 
@@ -84,8 +192,10 @@
   }
 
   function applyCenabastBranding() {
+    redirectIfBlockedUpsellRoute();
     syncFavicons();
-    enhanceHeaderLogo();
+    enhanceHeaderLogoAndShortcuts();
+    wireStrategicMenuLinks(document);
     enhanceLoginScreen();
     normalizeDocumentTitle();
   }
@@ -98,4 +208,27 @@
 
   document.addEventListener("turbo:load", applyCenabastBranding);
   document.addEventListener("turbo:render", applyCenabastBranding);
+  document.addEventListener("turbo:frame-load", function (ev) {
+    wireStrategicMenuLinks(ev.target);
+  });
+
+  if (typeof MutationObserver !== "undefined") {
+    var observer = new MutationObserver(function (mutations) {
+      for (var i = 0; i < mutations.length; i++) {
+        var added = mutations[i].addedNodes;
+        for (var j = 0; j < added.length; j++) {
+          if (added[j].nodeType === 1) {
+            wireStrategicMenuLinks(added[j]);
+          }
+        }
+      }
+    });
+    var startObs = function () {
+      if (document.body) {
+        observer.observe(document.body, { childList: true, subtree: true });
+      }
+    };
+    if (document.body) startObs();
+    else document.addEventListener("DOMContentLoaded", startObs);
+  }
 })();
