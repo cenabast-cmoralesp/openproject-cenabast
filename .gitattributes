@@ -23,6 +23,8 @@ Dockerfile text eol=lf
 *.json text eol=lf
 *.html text eol=lf
 *.ps1 text eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
 
 # Activos gráficos binarios (sin conversión de bytes)
 *.png binary
