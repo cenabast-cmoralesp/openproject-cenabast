@@ -59,6 +59,8 @@ La plataforma entrega operatividad íntegra en todos los módulos del ecosistema
 
 - **Gestión de Portafolios y Carteras Estratégicas CENABAST (`/cenabast-branding/modulos/carteras.html`)**: Módulo institucional *clean-room* integrado en la barra superior y menús de OpenProject, conectado en vivo a `/api/v3/projects` y `/api/v3/work_packages` (jerarquía de carteras y subproyectos, KPIs consolidados, matriz ejecutiva y roadmap trimestral sin caducidad ni requerimiento de licencia).
 - **Planificador de Equipos CENABAST (`/cenabast-branding/modulos/planificador.html`)**: Calendario visual semanal y quincenal (`Integrante × Día`) conectado en tiempo real a `/api/v3`, con soporte *Drag & Drop* de paquetes de trabajo, cajón de *Backlog sin fecha*, control de capacidad horaria (`40h/80h`) y creación/edición rápida.
+- **Paquetes Compartidos CENABAST (`/cenabast-branding/modulos/compartidos.html`)**: Bandejas integradas de *Compartido con usuarios* y *Compartido conmigo* con alta/baja de colaboradores, encargados y seguimiento en vivo sobre `/api/v3`.
+- **Plantillas Institucionales de Reuniones (`/cenabast-branding/modulos/plantillas-reuniones.html`)**: Catálogo oficial CENABAST y editor de pautas personalizadas que crean reuniones dinámicas con tabla y tiempos precargados en un clic.
 - **Paquetes de Trabajo (*Work Packages*)**: Gestión completa de tareas, hitos, entregables, riesgos, incidencias, relaciones de precedencia y campos personalizados.
 - **Diagramas de Gantt Interactivos**: Planificación temporal con ruta crítica, dependencias, líneas base comparativas y exportación.
 - **Tableros Ágiles (*Boards*) y *Backlogs* Scrum**: Tableros Kanban visuales, gestión de sprints, historias de usuario y estimación de esfuerzo.
@@ -122,7 +124,13 @@ Todos los activos se construyen automáticamente con muestreo de alta precisión
 
 ## 6. Guía de Inicio Rápido (Menos de 3 Comandos)
 
-### En Windows (PowerShell — soporta Docker Desktop o Docker Engine sobre WSL2)
+### En Windows con Doble Clic (Recomendado)
+
+1. Haga doble clic en **`Crear_Acceso_Directo_Escritorio.bat`** (crea el ícono oficial **OpenProject CENABAST** en su Escritorio).
+2. Haga doble clic en **`Abrir_OpenProject_CENABAST.bat`** (inicia los servicios y abre el navegador automáticamente).
+3. *(Para instalar en un PC servidor multi-usuario en red local)*: Clic derecho → **Ejecutar como administrador** sobre **`Configurar_Acceso_Red_LAN.bat`**.
+
+### En Windows por Terminal (PowerShell — soporta Docker Desktop o Docker Engine sobre WSL2)
 
 ```powershell
 cd OpenProject_CENABAST
