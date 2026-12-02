@@ -92,15 +92,22 @@ $HealthUrl = "$AppUrl/health_checks/default"
 Write-Host "[5/5] Verificando salud integral en $HealthUrl ..." -ForegroundColor Yellow
 $Ready = $false
 for ($i = 1; $i -le 60; $i++) {
-    try {
-        $resp = Invoke-WebRequest -Uri $HealthUrl -UseBasicParsing -TimeoutSec 5
-        if ($resp.StatusCode -eq 200) {
+    if (Get-Command curl.exe -ErrorAction SilentlyContinue) {
+        & curl.exe -fsS --noproxy "*" -H "Host: localhost:$PortValue" "http://127.0.0.1:$PortValue/health_checks/default" *> $null
+        if ($LASTEXITCODE -eq 0) {
             $Ready = $true
             break
         }
-    } catch {
-        Start-Sleep -Seconds 5
+    } else {
+        try {
+            $resp = Invoke-WebRequest -Uri $HealthUrl -UseBasicParsing -TimeoutSec 5
+            if ($resp.StatusCode -eq 200) {
+                $Ready = $true
+                break
+            }
+        } catch {}
     }
+    Start-Sleep -Seconds 5
 }
 
 if (-not $Ready) {

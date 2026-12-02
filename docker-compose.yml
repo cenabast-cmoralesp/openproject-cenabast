@@ -28,7 +28,7 @@ x-op-app: &app
     OPENPROJECT_HTTPS: "${OPENPROJECT_HTTPS:-false}"
     OPENPROJECT_HSTS: "${OPENPROJECT_HSTS:-false}"
     OPENPROJECT_HOST__NAME: "${OPENPROJECT_HOST__NAME:-localhost:8080}"
-    OPENPROJECT_ADDITIONAL__HOST__NAMES: "${OPENPROJECT_ADDITIONAL__HOST__NAMES:-web}"
+    OPENPROJECT_ADDITIONAL__HOST__NAMES: "${OPENPROJECT_ADDITIONAL__HOST__NAMES:-web,localhost,127.0.0.1,localhost:8080}"
     OPENPROJECT_DEFAULT__LANGUAGE: "${OPENPROJECT_DEFAULT__LANGUAGE:-es}"
     OPENPROJECT_APP__TITLE: "${OPENPROJECT_APP__TITLE:-CENABAST - Gestión de Proyectos}"
     OPENPROJECT_RAILS__CACHE__STORE: "memcache"
@@ -112,7 +112,7 @@ services:
     labels:
       - autoheal=true
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://localhost:8080${OPENPROJECT_RAILS__RELATIVE__URL__ROOT:-}/health_checks/default"]
+      test: ["CMD", "curl", "-fsS", "-H", "Host: web", "http://127.0.0.1:8080${OPENPROJECT_RAILS__RELATIVE__URL__ROOT:-}/health_checks/default"]
       interval: 15s
       timeout: 10s
       retries: 5
@@ -180,7 +180,7 @@ services:
     labels:
       - autoheal=true
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1/health_checks/default"]
+      test: ["CMD", "curl", "-fsS", "-H", "Host: web", "http://127.0.0.1/health_checks/default"]
       interval: 15s
       timeout: 10s
       retries: 3

@@ -111,6 +111,11 @@ def update_env_port(env_text: str, new_port: int) -> str:
         updated,
     )
     updated = re.sub(
+        r"(?m)^OPENPROJECT_ADDITIONAL__HOST__NAMES=.*$",
+        f"OPENPROJECT_ADDITIONAL__HOST__NAMES=web,localhost,127.0.0.1,localhost:8080,localhost:{new_port}",
+        updated,
+    )
+    updated = re.sub(
         r"(?m)^(COLLABORATIVE_SERVER_URL=wss?://[^:/\r\n]+):\d+",
         rf"\g<1>:{new_port}",
         updated,
