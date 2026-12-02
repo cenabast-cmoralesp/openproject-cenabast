@@ -68,55 +68,16 @@ if (-not (Test-Path $HeaderLogo) -or -not (Test-Path $Favicon)) {
     Write-Host "  -> Activos graficos en branding/assets/ presentes y listos." -ForegroundColor Green
 }
 
-function Test-TcpPortAvailable {
-    param([int]$Port)
-    $listener = $null
-    try {
-        $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Any, $Port)
-        $listener.Start()
-        return $true
-    } catch {
-        return $false
-    } finally {
-        if ($listener) { $listener.Stop() }
-    }
-}
+# 3.5. Verificar disponibilidad de puerto (si otro contenedor/programa usa 8080, cambia automatico a 8081+)
+& python "scripts/ensure_free_port.py"
+if ($LASTEXITCODE -ne 0) { throw "No se encontro un puerto disponible para iniciar el proxy." }
 
-# 3.5. Verificar que el puerto en .env este libre (si otro programa/contenedor ocupa 8080, reasigna automatico)
 $EnvPath = Join-Path $ProjectRoot ".env"
 $PortValue = "8080"
 foreach ($line in (Get-Content $EnvPath)) {
     if ($line -match "^PORT=(.+)$") {
         $rawPort = $Matches[1].Trim().Trim('"').Trim("'")
         if ($rawPort -match "(\d+)$") { $PortValue = $Matches[1] }
-    }
-}
-
-$OwnProxyRunning = ""
-if (Get-Command docker -ErrorAction SilentlyContinue) {
-    $OwnProxyRunning = (& docker compose ps --status running -q proxy 2>$null) -join ""
-} elseif (Get-Command wsl -ErrorAction SilentlyContinue) {
-    $OwnProxyRunning = (& wsl --cd $ProjectRoot --exec docker compose ps --status running -q proxy 2>$null) -join ""
-}
-
-if (-not $OwnProxyRunning.Trim() -and -not (Test-TcpPortAvailable -Port ([int]$PortValue))) {
-    $NewPort = $null
-    for ($candidate = 8081; $candidate -le 8099; $candidate++) {
-        if (Test-TcpPortAvailable -Port $candidate) {
-            $NewPort = $candidate
-            break
-        }
-    }
-    if ($NewPort) {
-        Write-Host "  [AVISO] El puerto $PortValue ya esta ocupado en este PC por otro programa o contenedor." -ForegroundColor Yellow
-        Write-Host "  -> Reasignando automaticamente al puerto libre $NewPort en .env ..." -ForegroundColor Cyan
-        $EnvRaw = Get-Content $EnvPath -Raw
-        $EnvRaw = [regex]::Replace($EnvRaw, "(?m)^PORT=.*$", "PORT=$NewPort")
-        $EnvRaw = [regex]::Replace($EnvRaw, "(?m)^(OPENPROJECT_HOST__NAME=[^:\r\n]+):\d+", "`$1:$NewPort")
-        $EnvRaw = [regex]::Replace($EnvRaw, "(?m)^(COLLABORATIVE_SERVER_URL=wss?://[^:/\r\n]+):\d+", "`$1:$NewPort")
-        $EnvRaw = $EnvRaw -replace "`r`n", "`n"
-        [System.IO.File]::WriteAllBytes($EnvPath, [System.Text.Encoding]::UTF8.GetBytes($EnvRaw))
-        $PortValue = "$NewPort"
     }
 }
 

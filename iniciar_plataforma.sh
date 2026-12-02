@@ -36,6 +36,8 @@ else
     echo "  -> Activos gráficos en branding/assets/ verificados."
 fi
 
+"$PYTHON_BIN" scripts/ensure_free_port.py
+
 echo "[4/5] Levantando servicios con Docker Compose (up -d --build)..."
 docker compose up -d --build
 
